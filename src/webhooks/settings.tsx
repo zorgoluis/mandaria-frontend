@@ -11,15 +11,22 @@ import {
 import { useFeedback } from '../components/feedback-context'
 import { ApiError } from '../services/errors'
 import { date } from '../utils/format'
-import { webhooks } from './service'
-import { refreshWebhooks, webhookQueries } from './queries'
+import type { WebhookChannel } from './service'
+import { channelService, refreshWebhooks, webhookQueries } from './queries'
 import { uncertainSecret } from './format'
 import type { EndpointInput, WebhookEndpoint } from './types'
 
 const fingerprint = (value: WebhookEndpoint | null) =>
   JSON.stringify([value?.url, value?.enabled, value?.updatedAt])
-export function WebhookSettings({ id }: { id: string }) {
-  const query = useQuery(webhookQueries.endpoint(id))
+export function WebhookSettings({
+  id,
+  channel = 'b2b',
+}: {
+  id: string
+  channel?: WebhookChannel
+}) {
+  const query = useQuery(webhookQueries.endpoint(id, channel))
+  const mandaditos = channel === 'mandaditos'
   const [draft, setDraft] = useState<(EndpointInput & { base: string }) | null>(
     null,
   )
@@ -59,6 +66,17 @@ export function WebhookSettings({ id }: { id: string }) {
           ya en vuelo. Al crear el destino, sólo los eventos posteriores a
           deliverFrom entran automáticamente.
         </p>
+        {mandaditos && (
+          <p className="notice warning">
+            Además, el servidor sólo envía con{' '}
+            <code className="env-name">
+              CUSTOMER_DELIVERY_WEBHOOKS_ENABLED=true
+            </code>
+            . Enciéndela al final, cuando el receptor ya tenga el secreto y
+            responda 401 a una petición sin firma; si se enciende antes, los
+            avisos se agotan en unos 81 minutos y se pierden.
+          </p>
+        )}
         {conflict && (
           <div className="warning notice" role="alert">
             La configuración cambió en el servidor. Tu edición se conserva;
@@ -75,7 +93,7 @@ export function WebhookSettings({ id }: { id: string }) {
         <ActionForm
           key={draft?.base ?? revision}
           initialDirty={!endpoint || !!draft}
-          submitLabel="Guardar webhook"
+          submitLabel={mandaditos ? 'Guardar destino' : 'Guardar webhook'}
           onSubmit={async () => {
             if (saving.current || conflict) return
             let url: URL
@@ -96,13 +114,17 @@ export function WebhookSettings({ id }: { id: string }) {
               )
             saving.current = true
             try {
-              await webhooks.save(id, {
+              await channelService(channel).save(id, {
                 url: values.url.trim(),
                 enabled: values.enabled,
               })
               await refreshWebhooks()
               setDraft(null)
-              notify('Configuración de webhook guardada.')
+              notify(
+                mandaditos
+                  ? 'Destino de avisos de mandaditos guardado.'
+                  : 'Configuración de webhook guardada.',
+              )
             } finally {
               saving.current = false
             }
@@ -149,6 +171,7 @@ export function WebhookSettings({ id }: { id: string }) {
             <SecretManager
               key={id}
               id={id}
+              channel={channel}
               configured={endpoint.secretConfigured}
             />
           </>
@@ -161,9 +184,11 @@ export function WebhookSettings({ id }: { id: string }) {
 export function SecretManager({
   id,
   configured,
+  channel = 'b2b',
 }: {
   id: string
   configured: boolean
+  channel?: WebhookChannel
 }) {
   const [confirm, setConfirm] = useState(false)
   const [secret, setSecret] = useState<string | null>(null)
@@ -202,7 +227,10 @@ export function SecretManager({
     const version = epoch.current
     request.current = new AbortController()
     try {
-      const result = await webhooks.issue(id, request.current.signal)
+      const result = await channelService(channel).issue(
+        id,
+        request.current.signal,
+      )
       if (live.current && epoch.current === version) {
         if (!result.secret) throw new Error('Missing secret')
         setSecret(result.secret)
@@ -224,10 +252,18 @@ export function SecretManager({
   }
   return (
     <>
-      <p>
-        Este secreto firma webhooks; es distinto del clientSecret B2B que
-        obtiene tokens de acceso.
-      </p>
+      {channel === 'mandaditos' ? (
+        <p>
+          Este secreto firma los avisos de mandaditos. Es distinto del secreto
+          del webhook B2B y del clientSecret. En Coita Eats va en{' '}
+          <code className="env-name">MANDADITOS_WEBHOOK_SECRET</code>.
+        </p>
+      ) : (
+        <p>
+          Este secreto firma webhooks; es distinto del clientSecret B2B que
+          obtiene tokens de acceso.
+        </p>
+      )}
       {uncertain && (
         <p className="inline-error" role="alert">
           {uncertainSecret}

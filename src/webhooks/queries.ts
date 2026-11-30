@@ -1,12 +1,18 @@
 import { queryOptions } from '@tanstack/react-query'
 import { queryClient } from '../services/query'
-import { webhooks } from './service'
+import { mandaditoWebhooks, webhooks, type WebhookChannel } from './service'
 import type { EventFilters } from './types'
+/** Endpoint and secret calls of one channel. Resolved per call so test mocks apply. */
+export const channelService = (channel: WebhookChannel) =>
+  channel === 'mandaditos' ? mandaditoWebhooks : webhooks
 export const webhookQueries = {
-  endpoint: (id: string) =>
+  endpoint: (id: string, channel: WebhookChannel = 'b2b') =>
     queryOptions({
-      queryKey: ['webhooks', id, 'endpoint'],
-      queryFn: ({ signal }) => webhooks.endpoint(id, signal),
+      queryKey:
+        channel === 'b2b'
+          ? ['webhooks', id, 'endpoint']
+          : ['webhooks', id, 'endpoint', channel],
+      queryFn: ({ signal }) => channelService(channel).endpoint(id, signal),
       retry: false,
       staleTime: 0,
     }),

@@ -443,6 +443,7 @@ describe('integrations', () => {
         'deliveries:cancel',
       ],
     },
+    { selected: ['customers:link'] },
     { selected: ['deliveries:location:read'] },
     { selected: ['deliveries:tracking-links:manage'] },
     { selected: ['prequotes:create'] },
@@ -497,11 +498,12 @@ describe('integrations', () => {
         'deliveries:location:read',
         'deliveries:tracking-links:manage',
         'deliveries:cancel',
+        'customers:link',
       ])
       for (const option of options) expect(option).not.toBeChecked()
       expect(
         new Set(options.map((o) => (o as HTMLInputElement).value)).size,
-      ).toBe(13)
+      ).toBe(14)
       for (const scope of selected)
         await actor.click(screen.getByLabelText(scope))
       // New permissions also remain absent after checking and unchecking.

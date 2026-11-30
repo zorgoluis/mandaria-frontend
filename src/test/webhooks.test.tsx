@@ -21,9 +21,10 @@ import {
   WebhookEventPage,
   WebhookEvents,
   WebhookHealthPage,
+  MandaditoWebhookPanel,
   WebhookPanel,
 } from '../webhooks/pages'
-import { webhooks } from '../webhooks/service'
+import { mandaditoWebhooks, webhooks } from '../webhooks/service'
 import type {
   WebhookEndpoint,
   WebhookEvent,
@@ -38,6 +39,11 @@ vi.mock('../webhooks/service', () => ({
     event: vi.fn(),
     summary: vi.fn(),
     health: vi.fn(),
+  },
+  mandaditoWebhooks: {
+    endpoint: vi.fn(),
+    save: vi.fn(),
+    issue: vi.fn(),
   },
 }))
 const stamp = '2026-10-01T12:00:00Z'
@@ -457,3 +463,71 @@ it('logout unmounts the secret, including a pending response', async () => {
   await act(async () => pending.resolve(secret))
   expect(screen.queryByDisplayValue(secret.secret)).toBeNull()
 })
+it('mandaditos destination saves and issues through its own channel', async () => {
+  vi.mocked(mandaditoWebhooks.endpoint).mockResolvedValue({
+    ...endpoint,
+    secretConfigured: false,
+    secretSetAt: null,
+  })
+  vi.mocked(mandaditoWebhooks.save).mockResolvedValue(endpoint)
+  vi.mocked(mandaditoWebhooks.issue).mockResolvedValue(secret)
+  render(
+    <AuthContext.Provider value={auth('SUPER_ADMIN')}>
+      <MandaditoWebhookPanel id="client" />
+    </AuthContext.Provider>,
+    { wrapper },
+  )
+  const region = await screen.findByRole('region', {
+    name: 'Avisos de mandaditos',
+  })
+  expect(
+    await within(region).findByText(/CUSTOMER_DELIVERY_WEBHOOKS_ENABLED=true/),
+  ).toBeInTheDocument()
+  expect(
+    within(region).getByText(/MANDADITOS_WEBHOOK_SECRET/),
+  ).toBeInTheDocument()
+  const user = userEvent.setup()
+  const url = within(region).getByLabelText('URL receptora HTTPS')
+  await user.clear(url)
+  await user.type(
+    url,
+    'https://coita.example/api/v1/webhooks/mandaria/mandaditos',
+  )
+  await user.click(within(region).getByLabelText('Envíos habilitados'))
+  await user.click(
+    within(region).getByRole('button', { name: 'Guardar destino' }),
+  )
+  await waitFor(() =>
+    expect(mandaditoWebhooks.save).toHaveBeenCalledWith('client', {
+      url: 'https://coita.example/api/v1/webhooks/mandaria/mandaditos',
+      enabled: true,
+    }),
+  )
+  await user.click(
+    within(region).getByRole('button', { name: 'Generar secreto de firma' }),
+  )
+  await user.click(
+    within(screen.getByRole('dialog')).getByRole('button', {
+      name: 'Confirmar generación única',
+    }),
+  )
+  expect(await screen.findByDisplayValue(secret.secret)).toBeInTheDocument()
+  expect(mandaditoWebhooks.issue).toHaveBeenCalledTimes(1)
+  expect(webhooks.save).not.toHaveBeenCalled()
+  expect(webhooks.issue).not.toHaveBeenCalled()
+})
+it.each(['PROVIDER_ADMIN', 'DRIVER'] as const)(
+  'hides the mandaditos destination from %s',
+  (role) => {
+    render(
+      <AuthContext.Provider value={auth(role)}>
+        <MandaditoWebhookPanel id="client" />
+      </AuthContext.Provider>,
+      { wrapper },
+    )
+    expect(
+      screen.queryByRole('region', { name: 'Avisos de mandaditos' }),
+    ).toBeNull()
+    expect(mandaditoWebhooks.endpoint).not.toHaveBeenCalled()
+  },
+)

@@ -24,6 +24,20 @@ export function WebhookPanel({ id }: { id: string }) {
     <WebhookContent key={id} id={id} />
   ) : null
 }
+export function MandaditoWebhookPanel({ id }: { id: string }) {
+  const auth = useAuth()
+  return auth.user?.role === 'SUPER_ADMIN' && !auth.loading ? (
+    <section className="panel" aria-label="Avisos de mandaditos">
+      <div className="panel-toolbar">
+        <div>
+          <h2>Avisos de mandaditos</h2>
+          <p>Destino y secreto de mandadito.updated, aparte del webhook B2B.</p>
+        </div>
+      </div>
+      <WebhookSettings key={id} id={id} channel="mandaditos" />
+    </section>
+  ) : null
+}
 function WebhookContent({ id }: { id: string }) {
   const summary = useQuery(webhookQueries.summary(id))
   return (

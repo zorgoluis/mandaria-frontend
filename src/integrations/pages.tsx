@@ -1,5 +1,5 @@
 import { ShippingPolicyPanel } from '../shipping/Policy'
-import { WebhookPanel } from '../webhooks/pages'
+import { MandaditoWebhookPanel, WebhookPanel } from '../webhooks/pages'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -499,6 +499,7 @@ export function IntegrationDetail() {
       </div>
       <ShippingPolicyPanel id={id} />
       <WebhookPanel id={id} />
+      <MandaditoWebhookPanel id={id} />
       {create && (
         <CreateCredential
           id={id}

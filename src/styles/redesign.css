@@ -294,6 +294,10 @@ textarea:read-only {
   font-size: 13.5px;
   line-height: 1.55;
 }
+/* Environment variable names are long single words: let them wrap on phones. */
+.env-name {
+  overflow-wrap: anywhere;
+}
 .notice strong {
   font-weight: 700;
 }
