@@ -13,6 +13,34 @@ import type {
 } from './types'
 const base = (id: string) =>
   `/admin/integrations/${encodeURIComponent(id)}/webhook`
+const mandaditoBase = (id: string) =>
+  `/admin/integrations/${encodeURIComponent(id)}/customer-delivery-webhook`
+/** Destination of `mandadito.updated`: its own URL and secret, apart from the B2B webhook. */
+export const mandaditoWebhooks = {
+  async endpoint(id: string, signal?: AbortSignal) {
+    try {
+      return await api<WebhookEndpoint>(
+        mandaditoBase(id),
+        'GET',
+        undefined,
+        signal,
+      )
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return null
+      throw error
+    }
+  },
+  save: (id: string, data: EndpointInput) =>
+    api<WebhookEndpoint>(mandaditoBase(id), 'PUT', data),
+  issue: (id: string, signal?: AbortSignal) =>
+    apiOnce<WebhookSecret>(
+      `${mandaditoBase(id)}/secret`,
+      'POST',
+      undefined,
+      signal,
+    ),
+}
+export type WebhookChannel = 'b2b' | 'mandaditos'
 export const webhooks = {
   async endpoint(id: string, signal?: AbortSignal) {
     try {

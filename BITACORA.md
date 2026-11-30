@@ -1,3 +1,22 @@
+## Estado actual — 2026-11-30: pantalla del destino de avisos de mandaditos
+
+Solicitud: crear en el admin la pantalla para registrar el destino de `mandadito.updated` y generar su secreto, que hasta ahora sólo se podía hacer con la API. Rama `feat/admin-mandaditos-webhook` desde `main` (`0a04ec5`).
+
+Cambios:
+- En el detalle de la integración, debajo del webhook B2B, hay un panel nuevo, «Avisos de mandaditos». Sólo lo ve SUPER_ADMIN.
+- Reutiliza `WebhookSettings` y `SecretManager` con un canal `mandaditos` que llama a `/admin/integrations/:id/customer-delivery-webhook`. El panel registra la URL y los envíos, y genera o rota el secreto, que se muestra una sola vez.
+- El panel avisa que `CUSTOMER_DELIVERY_WEBHOOKS_ENABLED` se enciende al final, y que en Coita Eats el secreto va en `MANDADITOS_WEBHOOK_SECRET`.
+- El catálogo de permisos de credenciales suma `customers:link`, que el backend ya tenía. Sin ese permiso no se podía crear desde la web la credencial que Coita necesita para el vínculo.
+- Nueva clase `.env-name` para que los nombres de variables partan en celular.
+
+Verificaciones NUEVAS:
+- lint, build, `typecheck:test` y la suite completa pasan: 1981/1981 pruebas en 100 archivos. Hay tres pruebas nuevas y se ajustó el catálogo de permisos.
+- Se revisó en Chrome con HTTP sintético, sin backend ni cuentas, a 1440, 820 y 390 px: sin errores de consola ni desbordes horizontales. La generación del secreto se recorrió en los tres anchos.
+- En la primera revisión, a 390 px la variable se salía del aviso; se corrigió y se volvió a revisar.
+- No se probó contra el backend real.
+
+Pendientes: PR a `main` y despliegue. Sin cambio de versión.
+
 ## Estado actual — 2026-11-27: Web 1.13.0 en QA
 
 Solicitud: incrementar la versión por los cambios integrados en QA. Cambios: incremento menor 1.12.2 → 1.13.0 por el panel de reportes administrativos, paquete y ambas versiones raíz del lock sincronizados, etiqueta de administración y notas de entrega actualizadas. Entrega coordinada con backend 1.16.0; sin cambios en dependencias o comportamiento.

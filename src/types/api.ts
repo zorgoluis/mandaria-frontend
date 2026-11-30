@@ -72,6 +72,7 @@ export const scopes = [
   'deliveries:location:read',
   'deliveries:tracking-links:manage',
   'deliveries:cancel',
+  'customers:link',
 ] as const
 export type Scope = (typeof scopes)[number]
 export interface Credential {
