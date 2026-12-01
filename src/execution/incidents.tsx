@@ -19,8 +19,32 @@ import { executionApi, executionPath } from './service'
 import { runCommand, usePendingCommands } from './commands'
 import { ExecutionPanel } from './components'
 import { reasonLabels } from './format'
-import type { Candidate, Execution, Resolution, ResolutionBase } from './types'
+import type {
+  Candidate,
+  Execution,
+  Resolution,
+  ResolutionBase,
+  ResolutionType,
+} from './types'
 import { useResolutionMarkers } from './reconciliation-store'
+import { adminDispatches } from '../dispatch/service'
+import { dispatchKeys } from '../dispatch/queries'
+import { Notice } from '../components/design'
+import {
+  PURCHASE_RETRY_WINDOW_MS,
+  goodsHeld,
+  isDirectPurchase,
+  resolutionOptions,
+  resolutionResultLabels,
+  resolutionTypeLabels,
+  usePurchaseRules,
+} from './purchase'
+
+/** Shipping charged again on a «Segunda vuelta»: the accepted MQ amount, as the API reports it. */
+export interface PurchaseCustody {
+  shippingAmount: string
+  currency: string
+}
 
 export function IncidentsPage() {
   const [status, setStatus] = useState('OPEN'),
@@ -114,7 +138,14 @@ export function IncidentPage() {
     staleTime: 0,
     refetchInterval: 15000,
   })
-  if (query.isPending || state.isPending) return <Loading />
+  // Only to know whether this is a «Comprar»; an error just leaves the original two options.
+  const dispatch = useQuery({
+    queryKey: dispatchKeys.adminDetail(dispatchId),
+    queryFn: ({ signal }) => adminDispatches.get(dispatchId, signal),
+    retry: false,
+  })
+  if (query.isPending || state.isPending || dispatch.isPending)
+    return <Loading />
   if (query.isError || state.isError)
     return <ErrorState error={query.error ?? state.error} />
   const { incident, resolution } = query.data
@@ -127,6 +158,13 @@ export function IncidentPage() {
       />
     )
   const e = state.data.execution
+  const purchase: PurchaseCustody | null =
+    e && dispatch.data && isDirectPurchase(dispatch.data) && goodsHeld(e)
+      ? {
+          shippingAmount: dispatch.data.deliveryQuote.amount,
+          currency: dispatch.data.deliveryQuote.currency,
+        }
+      : null
   return (
     <>
       <PageTitle title="Incidencia de custodia" back="/custody-incidents" />
@@ -145,9 +183,8 @@ export function IncidentPage() {
             items={[
               [
                 'Resolución',
-                resolution.type === 'TRANSFER'
-                  ? 'Transferencia de custodia'
-                  : 'Devuelto al origen (RETURNED)',
+                resolutionResultLabels[resolution.type] ??
+                  'Resolución no reconocida',
               ],
               ['Motivo de resolución', resolution.reason],
               ['Fecha física', date(resolution.occurredAt)],
@@ -163,7 +200,10 @@ export function IncidentPage() {
           />
         )}
       </section>
-      <ExecutionPanel scope={{ surface: 'admin', dispatchId }} />
+      <ExecutionPanel
+        scope={{ surface: 'admin', dispatchId }}
+        undelivered={resolution?.type === 'CLOSE_UNDELIVERED'}
+      />
       {e?.activeAssignmentId &&
         e.openIncidentId === incidentId &&
         e.allowedActions.includes('RESOLVE_INCIDENT') &&
@@ -177,6 +217,8 @@ export function IncidentPage() {
               dispatchId={dispatchId}
               incidentId={incidentId}
               execution={e}
+              purchase={purchase}
+              reportedAt={incident.reportedAt}
             />
           </fieldset>
         )}
@@ -187,12 +229,18 @@ export function ResolutionForm({
   dispatchId,
   incidentId,
   execution: e,
+  purchase = null,
+  reportedAt,
 }: {
   dispatchId: string
   incidentId: string
   execution: Execution
+  /** Non-null only for a direct «Comprar» whose goods the courier holds. */
+  purchase?: PurchaseCustody | null
+  reportedAt?: string
 }) {
   const { user } = useAuth()
+  const learned = usePurchaseRules(dispatchId)
   const { items } = usePendingCommands()
   const durable = useResolutionMarkers()
   const blocked =
@@ -201,9 +249,10 @@ export function ResolutionForm({
     durable.markers.some(
       (m) => m.dispatchId === dispatchId && m.incidentId === incidentId,
     )
-  const [type, setType] = useState<'RETURN_TO_ORIGIN' | 'TRANSFER'>(
-    'RETURN_TO_ORIGIN',
-  )
+  const options = resolutionOptions(!!purchase, learned)
+  const [chosen, setType] = useState<ResolutionType>(options[0])
+  // A 409 may withdraw the chosen option; fall back to the first one still offered.
+  const type = options.includes(chosen) ? chosen : options[0]
   const [recipient, setRecipient] = useState<Candidate | null>(null)
   if (
     user?.role !== 'SUPER_ADMIN' ||
@@ -229,6 +278,19 @@ export function ResolutionForm({
           </p>
         ) : (
           <>
+            {purchase && learned.returnNotAllowed && (
+              <Notice tone="warning" title="Sin regreso a la tienda.">
+                Mandaria no permite devolver al origen un «Comprar» ya recogido.
+                Registra la segunda vuelta si el cliente la pide o ciérralo como
+                no entregado.
+              </Notice>
+            )}
+            {purchase && learned.purchaseUnavailable && (
+              <Notice tone="info">
+                Este entorno no ofrece el reintento ni el cierre como no
+                entregado para este servicio.
+              </Notice>
+            )}
             <Field label="Tipo de resolución">
               <select
                 value={type}
@@ -237,18 +299,17 @@ export function ResolutionForm({
                   setRecipient(null)
                 }}
               >
-                <option value="RETURN_TO_ORIGIN">Devolución al origen</option>
-                <option value="TRANSFER">Transferencia de custodia</option>
+                {options.map((option) => (
+                  <option key={option} value={option}>
+                    {resolutionTypeLabels[option]}
+                  </option>
+                ))}
               </select>
             </Field>
             <ActionForm
               key={type}
               initialDirty
-              submitLabel={
-                type === 'TRANSFER'
-                  ? 'Confirmar transferencia física'
-                  : 'Confirmar devolución física'
-              }
+              submitLabel={submitLabels[type]}
               onSubmit={async (data) => {
                 if (!e.activeAssignmentId || !e.openIncidentId) return
                 const reason = String(data.get('reason')).trim()
@@ -281,7 +342,13 @@ export function ResolutionForm({
                       'Confirma explícitamente cada atestación requerida.',
                     )
                 }
-                if (type === 'RETURN_TO_ORIGIN') {
+                if (type === 'RETRY_DELIVERY' || type === 'CLOSE_UNDELIVERED') {
+                  requireConfirmation('custodianConfirmed')
+                  // UI-only attestation: the API has no field for it and rejects unknown ones.
+                  if (type === 'RETRY_DELIVERY')
+                    requireConfirmation('customerRequested')
+                  body = { ...base, type, custodianConfirmed: true }
+                } else if (type === 'RETURN_TO_ORIGIN') {
                   requireConfirmation('custodianConfirmed')
                   requireConfirmation('originConfirmed')
                   const label = String(data.get('originContactLabel')).trim(),
@@ -351,10 +418,7 @@ export function ResolutionForm({
                     `custody-incidents/${encodeURIComponent(incidentId)}/resolve`,
                   ),
                   body,
-                  label:
-                    type === 'TRANSFER'
-                      ? 'Transferencia de custodia'
-                      : 'Devolución al origen (RETURNED)',
+                  label: resolutionResultLabels[type],
                 })
               }}
             >
@@ -376,7 +440,53 @@ export function ResolutionForm({
                 Confirmación por teléfono: atestación administrativa, no prueba
                 de pago.
               </p>
-              {type === 'RETURN_TO_ORIGIN' ? (
+              {type === 'RETRY_DELIVERY' ? (
+                <>
+                  <Notice tone="warning" title="Sólo si el cliente lo pide.">
+                    La segunda vuelta se registra únicamente cuando el cliente
+                    la pide (hoy, por teléfono). Hay un solo reintento y debe
+                    ocurrir a más tardar 1 día después de la primera incidencia
+                    de esta custodia{retryWindow(reportedAt)}. Mandaria valida
+                    el plazo.
+                  </Notice>
+                  <p>
+                    El repartidor conserva la compra y vuelve al destino. Al
+                    entregar cobra otra vez el envío como «Segunda vuelta»:{' '}
+                    <strong>
+                      {purchase
+                        ? `${purchase.shippingAmount} ${purchase.currency}`
+                        : 'el mismo importe del envío'}
+                    </strong>{' '}
+                    en efectivo, además del ticket, el envío original y el cargo
+                    de compra si aplica. Si no se entrega, no se cobra.
+                  </p>
+                  <Check
+                    name="customerRequested"
+                    label="El cliente pidió la segunda vuelta."
+                  />
+                  <Check
+                    name="custodianConfirmed"
+                    label="El repartidor confirma que conserva la compra."
+                  />
+                </>
+              ) : type === 'CLOSE_UNDELIVERED' ? (
+                <>
+                  <Notice tone="warning" title="Cierre final «No entregado».">
+                    Sólo después del reintento o cuando venció el día sin que el
+                    cliente pidiera la segunda vuelta. La compra no regresa a la
+                    tienda y al cliente no se le cobra nada.
+                  </Notice>
+                  <p>
+                    El acuerdo con el repartidor por lo que adelantó se hace
+                    fuera del sistema. Revisa la incidencia: si fue una broma,
+                    desactiva la cuenta del cliente desde administración.
+                  </p>
+                  <Check
+                    name="custodianConfirmed"
+                    label="El repartidor confirma que conserva la compra y no se entregó."
+                  />
+                </>
+              ) : type === 'RETURN_TO_ORIGIN' ? (
                 <>
                   <Field label="Contacto receptor en origen (nombre o etiqueta)">
                     <input name="originContactLabel" maxLength={100} required />
@@ -437,6 +547,18 @@ export function ResolutionForm({
       </div>
     </section>
   )
+}
+const submitLabels: Record<ResolutionType, string> = {
+  RETURN_TO_ORIGIN: 'Confirmar devolución física',
+  TRANSFER: 'Confirmar transferencia física',
+  RETRY_DELIVERY: 'Registrar segunda vuelta',
+  CLOSE_UNDELIVERED: 'Cerrar como no entregado',
+}
+/** Orientative only: the window starts at the FIRST incident of the custody, which may be earlier. */
+function retryWindow(reportedAt: string | undefined) {
+  const at = reportedAt ? Date.parse(reportedAt) : NaN
+  if (!Number.isFinite(at)) return ''
+  return ` (esta incidencia se reportó el ${date(reportedAt!)}; límite orientativo ${date(new Date(at + PURCHASE_RETRY_WINDOW_MS).toISOString())})`
 }
 function Check({ name, label }: { name: string; label: string }) {
   return (

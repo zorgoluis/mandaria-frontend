@@ -95,7 +95,13 @@ export type Resolution = ResolutionBase &
         recipientProviderAdminUserId?: string
         recipientProviderAdminConfirmed?: true
       }
+    | {
+        // Backend 1.18.0, «Comprar» only: the courier keeps the goods. No origin or transfer fields.
+        type: 'RETRY_DELIVERY' | 'CLOSE_UNDELIVERED'
+        custodianConfirmed: true
+      }
   )
+export type ResolutionType = Resolution['type']
 export interface Candidate {
   driverId: string
   driverName: string
@@ -120,7 +126,7 @@ export interface IncidentDetail {
   }
   resolution: null | {
     id: string
-    type: 'RETURN_TO_ORIGIN' | 'TRANSFER'
+    type: ResolutionType
     reason: string
     actorUserId: string
     occurredAt: string

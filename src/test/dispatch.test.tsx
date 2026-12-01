@@ -30,6 +30,8 @@ import type {
   ProviderDispatch,
 } from '../dispatch/types'
 import type { Role } from '../types/api'
+import { deliveryRequests } from '../delivery-requests/service'
+import type { DeliveryRequest } from '../delivery-requests/types'
 
 vi.mock('../dispatch/service', () => ({
   providerDispatches: {
@@ -39,6 +41,9 @@ vi.mock('../dispatch/service', () => ({
     release: vi.fn(),
   },
   adminDispatches: { list: vi.fn(), get: vi.fn() },
+}))
+vi.mock('../delivery-requests/service', () => ({
+  deliveryRequests: { list: vi.fn(), get: vi.fn(), cancel: vi.fn() },
 }))
 vi.mock('../providers/service', () => ({
   providers: {
@@ -912,6 +917,67 @@ describe('SUPER_ADMIN audit', () => {
       ).toMatchObject({ status: 'CLAIMED', page: 1 }),
     )
     expect(screen.queryByRole('button', { name: /TOMAR|LIBERAR/ })).toBeNull()
+  })
+  const comprar: AdminDispatch = {
+    ...audit,
+    status: 'RETURNED',
+    cancelledAt: null,
+    cancellationReason: null,
+    deliveryRequest: {
+      publicId: 'MDR-000901',
+      status: 'CANCELLED',
+      integrationClientId: null,
+    },
+    goods: {
+      paymentMode: 'COURIER_ADVANCE',
+      value: '180.00',
+      currency: 'MXN',
+      driverAdvancesGoods: true,
+      driverAdvanceAmount: '180.00',
+    },
+  }
+  it('a returned «Comprar» is not listed as returned to the store', async () => {
+    vi.mocked(adminDispatches.list).mockResolvedValue(
+      page([comprar, { ...audit, status: 'RETURNED' }]),
+    )
+    mount('/dispatches', 'SUPER_ADMIN')
+    const table = await screen.findByRole('table')
+    expect(table).toHaveTextContent('Devuelto o no entregado')
+    // B2B keeps its exact label.
+    expect(table).toHaveTextContent('Devuelto al origen')
+  })
+  it.each([
+    ['UNDELIVERED', 'No entregado'],
+    ['RETURNED_TO_ORIGIN', 'Devuelto al origen'],
+  ])(
+    'the detail of a returned «Comprar» reads its request: %s',
+    async (reason, label) => {
+      vi.mocked(adminDispatches.get).mockResolvedValue(comprar)
+      vi.mocked(deliveryRequests.get).mockResolvedValue({
+        status: 'CANCELLED',
+        cancellationReason: reason,
+      } as DeliveryRequest)
+      mount(`/dispatches/${comprar.id}`, 'SUPER_ADMIN')
+      const summary = within(
+        await screen.findByRole('region', { name: 'Resumen' }),
+      )
+      await waitFor(() =>
+        expect(summary.getByText(label, { selector: '.badge' })),
+      )
+      expect(deliveryRequests.get).toHaveBeenCalledWith(
+        'MDR-000901',
+        expect.any(AbortSignal),
+      )
+    },
+  )
+  it('the detail of a B2B or non-returned dispatch never reads the request', async () => {
+    vi.mocked(adminDispatches.get).mockResolvedValue({
+      ...audit,
+      status: 'RETURNED',
+    })
+    mount(`/dispatches/${audit.id}`, 'SUPER_ADMIN')
+    await screen.findByRole('heading', { name: 'Despacho de MDR-000901' })
+    expect(deliveryRequests.get).not.toHaveBeenCalled()
   })
   it('shows candidates, release reasons and a translated cancellation', async () => {
     vi.mocked(adminDispatches.get).mockResolvedValue(audit)

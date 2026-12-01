@@ -13,8 +13,10 @@ import {
   persistResolutionMarker,
   readResolutionMarkers,
   removeResolutionMarker,
+  resolutionTypes,
   type ResolutionMarker,
 } from './reconciliation-store'
+import { notePurchaseRejection } from './purchase'
 import { inspectResolution } from './reconcile'
 export interface PendingCommand {
   actor: string
@@ -102,7 +104,7 @@ export async function runCommand(
       !body ||
       typeof body.assignmentId !== 'string' ||
       typeof body.expectedRevision !== 'number' ||
-      !['TRANSFER', 'RETURN_TO_ORIGIN'].includes(String(body.type))
+      !resolutionTypes.includes(String(body.type))
     )
       return
     item.resolution = {
@@ -336,7 +338,10 @@ export async function retryCommand(key: string, actor: string) {
       message =
         'Respuesta incierta. La operación pudo registrarse. Conservamos clave y cuerpo en esta pestaña. Tras recargar, consulta el intento y, si corresponde, ciérralo explícitamente. No prepares otra resolución mientras siga incierto.'
     } else {
-      if (item.resolution) removeResolutionMarker(item.key)
+      if (item.resolution) {
+        removeResolutionMarker(item.key)
+        notePurchaseRejection(item.dispatchId, item.resolution.type, error)
+      }
       pending = pending.filter((c) => c.key !== key)
       message =
         error.status === 409

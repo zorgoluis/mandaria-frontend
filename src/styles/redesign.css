@@ -436,7 +436,8 @@ tbody tr:hover {
 .badge.busy,
 .badge.contacted,
 .badge.submitted,
-.badge.returned {
+.badge.returned,
+.badge.undelivered {
   background: var(--warn-soft);
   color: var(--warn);
 }
@@ -446,7 +447,8 @@ tbody tr:hover {
 .badge.busy .status-dot,
 .badge.contacted .status-dot,
 .badge.submitted .status-dot,
-.badge.returned .status-dot {
+.badge.returned .status-dot,
+.badge.undelivered .status-dot {
   background: var(--warn-dot);
 }
 /* rojo: rechazado, suspendido, cancelado */

@@ -33,6 +33,9 @@ import {
 } from './format'
 import { DispatchBadge } from './components'
 import { dispatchStatuses, type AdminDispatch } from './types'
+import { isDirectPurchase, isUndelivered } from '../execution/purchase'
+import { deliveryRequests } from '../delivery-requests/service'
+import { deliveryRequestKeys } from '../delivery-requests/queries'
 
 const PAGE_SIZE = 20
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -162,7 +165,11 @@ export function AdminDispatchesPage() {
                   label: 'Estado',
                   render: (row) => (
                     <div className="cell-meta">
-                      <DispatchBadge status={row.status} search={row.search} />
+                      <DispatchBadge
+                        status={row.status}
+                        search={row.search}
+                        purchase={isDirectPurchase(row)}
+                      />
                       <SearchStatus search={row.search} />
                       {row.noProviderAvailable && (
                         <small>Sin proveedor disponible</small>
@@ -237,6 +244,22 @@ export function AdminDispatchDetail() {
     enabled: valid,
     refetchInterval: dispatchPollInterval,
   })
+  // A returned «Comprar» may have been closed as UNDELIVERED; only its request says so.
+  const purchaseReturned =
+    !!query.data &&
+    query.data.status === 'RETURNED' &&
+    isDirectPurchase(query.data)
+  const request = useQuery({
+    queryKey: deliveryRequestKeys.detail(
+      query.data?.deliveryRequest.publicId ?? '',
+    ),
+    queryFn: ({ signal }) =>
+      deliveryRequests.get(query.data!.deliveryRequest.publicId, signal),
+    enabled: purchaseReturned,
+    retry: false,
+  })
+  const undelivered =
+    purchaseReturned && !!request.data && isUndelivered(request.data)
   if (!valid || query.isPending || query.isError)
     return (
       <>
@@ -270,7 +293,15 @@ export function AdminDispatchDetail() {
       <section className="panel" aria-labelledby="dispatch-summary">
         <div className="panel-toolbar">
           <h2 id="dispatch-summary">Resumen</h2>
-          <DispatchBadge status={item.status} search={item.search} />
+          {undelivered ? (
+            <Badge value="UNDELIVERED" label="No entregado" />
+          ) : (
+            <DispatchBadge
+              status={item.status}
+              search={item.search}
+              purchase={purchaseReturned && !request.data}
+            />
+          )}
         </div>
         <SearchStatus search={item.search} />
         <InfoGrid
@@ -455,6 +486,7 @@ export function AdminDispatchDetail() {
       <ExecutionPanel
         scope={{ surface: 'admin', dispatchId: item.id }}
         legacy404
+        undelivered={undelivered}
       />
     </>
   )

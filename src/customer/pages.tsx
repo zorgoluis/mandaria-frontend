@@ -479,6 +479,7 @@ export function CustomerRequest() {
   const outcomeLabels = {
     DELIVERED: 'Entregada',
     RETURNED_TO_ORIGIN: 'Devuelta al origen',
+    UNDELIVERED: 'No entregada',
     CANCELLED: 'Cancelada',
     EXPIRED: 'Vencida',
   }

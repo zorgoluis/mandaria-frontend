@@ -21,6 +21,7 @@ import { integrations } from '../integrations/service'
 import { queryClient } from '../services/query'
 import { ApiError } from '../services/errors'
 import { date, labels } from '../utils/format'
+import { UNDELIVERED_LABEL, isUndelivered } from '../execution/purchase'
 import { RequestQuotes } from '../quotes/pages'
 import { deliveryRequests } from './service'
 import { deliveryRequestKeys } from './queries'
@@ -180,7 +181,7 @@ export function DeliveryRequestsPage() {
                   },
                   {
                     label: 'Estado',
-                    render: (row) => <Badge value={row.status} />,
+                    render: (row) => <RequestBadge request={row} />,
                   },
                   {
                     label: 'Solicitada',
@@ -454,7 +455,7 @@ function DeliveryRequestContent({
         </div>
         <InfoGrid
           items={[
-            ['Estado', <Badge value={item.status} />],
+            ['Estado', <RequestBadge request={item} />],
             [
               'Búsqueda de repartidor',
               <Link
@@ -492,13 +493,15 @@ function DeliveryRequestContent({
           aria-labelledby="request-cancellation"
         >
           <div className="panel-toolbar">
-            <h2 id="request-cancellation">Cancelación</h2>
+            <h2 id="request-cancellation">
+              {isUndelivered(item) ? UNDELIVERED_LABEL : 'Cancelación'}
+            </h2>
           </div>
           <InfoGrid
             items={[
-              ['Estado', 'Cancelada'],
+              ['Estado', isUndelivered(item) ? UNDELIVERED_LABEL : 'Cancelada'],
               ['Fecha', date(item.cancelledAt)],
-              ['Motivo', item.cancellationReason ?? 'Sin motivo registrado'],
+              ['Motivo', requestReasonLabel(item.cancellationReason)],
             ]}
           />
         </section>
@@ -734,4 +737,27 @@ function CancelDialog({
       </ActionForm>
     </Modal>
   )
+}
+
+/** UNDELIVERED is CANCELLED in the API; it gets its own label, never a generic one. */
+function RequestBadge({
+  request,
+}: {
+  request: { status: string; cancellationReason?: string | null }
+}) {
+  return isUndelivered(request) ? (
+    <Badge value="UNDELIVERED" label={UNDELIVERED_LABEL} />
+  ) : (
+    <Badge value={request.status} />
+  )
+}
+/** Backend codes get a label; integrations' own free-text reasons are shown as written. */
+function requestReasonLabel(value: string | null) {
+  if (!value) return 'Sin motivo registrado'
+  const known: Record<string, string> = {
+    UNDELIVERED:
+      'No se pudo entregar la compra; administración cerró el mandadito sin regreso a la tienda.',
+    RETURNED_TO_ORIGIN: 'Devuelta al origen.',
+  }
+  return known[value] ?? value
 }

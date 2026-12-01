@@ -31,6 +31,8 @@ export interface DeliveryRequestSummary {
   status: DeliveryRequestStatus
   requestedAt: string
   cancelledAt: string | null
+  /** Not in the admin list today; read when present so «No entregado» never looks cancelled. */
+  cancellationReason?: string | null
   createdAt: string
   updatedAt: string
 }
@@ -62,6 +64,7 @@ export interface DeliveryFinancialContext {
   currency: string
 }
 export interface DeliveryRequest extends DeliveryRequestSummary {
+  /** UNDELIVERED (backend 1.18.0): «Comprar» closed as not delivered, never returned. */
   cancellationReason: string | null
   stops: DeliveryStop[]
   packages: DeliveryPackage[]

@@ -46,6 +46,17 @@ export function normalizeError(status: number, body: unknown): ApiError {
       'La clave se cerró sin efectos. Consulta el recibo original antes de preparar otra intención.',
     INDEPENDENT_RELEASE_LEGACY_UNSUPPORTED:
       'La liberación con recibo requiere ejecución detallada. Consulta la resolución autorizada del servicio.',
+    // Backend 1.18.0: «Comprar» without a return to the store (PURCHASE_NO_RETURN_ENABLED).
+    PURCHASE_RETURN_NOT_ALLOWED:
+      'Este «Comprar» ya se recogió y no se devuelve a la tienda. Registra un reintento si el cliente lo pidió o ciérralo como no entregado.',
+    PURCHASE_RESOLUTION_NOT_APPLICABLE:
+      'El reintento y el cierre como no entregado no están disponibles para este servicio en este entorno.',
+    PURCHASE_RETRY_ALREADY_USED:
+      'Este mandadito ya tuvo su único reintento. Ciérralo como no entregado.',
+    PURCHASE_RETRY_EXPIRED:
+      'Pasó más de 1 día desde la primera incidencia: ya no se puede reintentar. Ciérralo como no entregado.',
+    PURCHASE_CLOSE_TOO_EARLY:
+      'Todavía no se puede cerrar como no entregado: espera a que el reintento ocurra o a que venza el día desde la primera incidencia.',
     REVISION_CONFLICT:
       'Otra operación cambió la revisión. Actualiza y revisa antes de preparar una nueva intención.',
     ZONE_NOT_ALLOWED:

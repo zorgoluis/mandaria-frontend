@@ -229,7 +229,9 @@ export type DeliveryFinancialContextResponse = {
   currency: string
 }
 export type PublicTerminalOutcomeResponse = {
-  type: 'DELIVERED' | 'RETURNED_TO_ORIGIN' | 'CANCELLED' | 'EXPIRED'
+  // UNDELIVERED: backend 1.18.0, customer views only («Comprar» closed as not delivered).
+  type:
+    'DELIVERED' | 'RETURNED_TO_ORIGIN' | 'UNDELIVERED' | 'CANCELLED' | 'EXPIRED'
   occurredAt: string | null
 }
 export type PublicExecutionProgressResponse = {
