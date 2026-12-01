@@ -141,7 +141,7 @@ celular se vuelva tarjetas), `Pagination`, `Field`, `InfoGrid`, `Modal`,
 | Familia     | Estados                                                                                        | Color |
 | ----------- | ---------------------------------------------------------------------------------------------- | ----- |
 | Positivo    | `active` `available` `approved` `accepted` `completed` `delivered` `created` `open` `received` | Verde |
-| Pendiente   | `pending` `maintenance` `expired` `busy` `contacted` `submitted` `returned`                    | Ámbar |
+| Pendiente   | `pending` `maintenance` `expired` `busy` `contacted` `submitted` `returned` `undelivered`      | Ámbar |
 | Negativo    | `rejected` `suspended` `revoked` `cancelled` `discarded`                                       | Rojo  |
 | Informativo | `offered` `claimed` `fleet` `in_progress`                                                      | Azul  |
 | Neutro      | `draft` `inactive` `released` `reassigned` `offline` `withdrawn` `transferred`                 | Gris  |

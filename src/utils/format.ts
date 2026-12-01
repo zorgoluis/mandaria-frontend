@@ -10,6 +10,7 @@ export function date(value?: string | null) {
     : formatter.format(parsed)
 }
 export const labels: Record<string, string> = {
+  UNDELIVERED: 'No entregado',
   ACTIVE: 'Activo',
   INACTIVE: 'Inactivo',
   MAINTENANCE: 'Mantenimiento',

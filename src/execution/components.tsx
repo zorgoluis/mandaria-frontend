@@ -214,10 +214,14 @@ export function ExecutionRecovery() {
 export function ExecutionProgress({
   execution: e,
   fleet = false,
+  undelivered = false,
 }: {
   execution: Execution
   fleet?: boolean
+  /** CLOSE_UNDELIVERED also ends custody as RETURNED; the caller knows it from the API. */
+  undelivered?: boolean
 }) {
+  const closedUndelivered = undelivered && e.custodyStatus === 'RETURNED'
   const terminal =
     e.custodyStatus === 'DELIVERED' || e.custodyStatus === 'RETURNED'
   return (
@@ -241,19 +245,28 @@ export function ExecutionProgress({
           <li aria-current={terminal ? 'step' : undefined}>
             {e.custodyStatus === 'DELIVERED'
               ? 'Entrega confirmada · Entregado'
-              : e.custodyStatus === 'RETURNED'
-                ? 'Sin entrega al destinatario · Devuelto al origen'
-                : 'Entrega al destinatario · Sin confirmar'}
+              : closedUndelivered
+                ? 'Sin entrega al destinatario · No entregado'
+                : e.custodyStatus === 'RETURNED'
+                  ? 'Sin entrega al destinatario · Devuelto al origen'
+                  : 'Entrega al destinatario · Sin confirmar'}
           </li>
         </ol>
         <p>
           Último registro: {date(e.lastRecordedAt)}.{' '}
           {e.phase ? '' : 'Sin avances registrados.'}
         </p>
-        {e.custodyStatus === 'RETURNED' && (
+        {closedUndelivered ? (
           <p role="status">
-            Devuelto al origen. No es una entrega al destinatario.
+            No entregado. La compra no regresó a la tienda y no es una entrega
+            al destinatario.
           </p>
+        ) : (
+          e.custodyStatus === 'RETURNED' && (
+            <p role="status">
+              Devuelto al origen. No es una entrega al destinatario.
+            </p>
+          )
         )}
         {e.openIncidentId && (
           <p className="warning" role="alert">
@@ -279,10 +292,12 @@ export function ExecutionPanel({
   scope,
   legacy404 = false,
   operationalAssignmentId,
+  undelivered = false,
 }: {
   scope: Scope
   legacy404?: boolean
   operationalAssignmentId?: string | null
+  undelivered?: boolean
 }) {
   const mutateAllowed = useFleetPermission('canMutateIncidents')
   const { user } = useAuth()
@@ -347,7 +362,7 @@ export function ExecutionPanel({
     !!e.activeAssignmentId
   return (
     <>
-      <ExecutionProgress execution={e} />
+      <ExecutionProgress execution={e} undelivered={undelivered} />
       <p className="notice">
         {scope.surface === 'driver'
           ? 'Registra tus operaciones autorizadas desde Mi servicio; este panel conserva el historial.'
@@ -393,7 +408,10 @@ export function ExecutionPanel({
           columns={[
             {
               label: 'Registro',
-              render: (r) => kindLabels[r.kind] ?? 'Registro no reconocido',
+              render: (r) =>
+                undelivered && r.kind === 'RETURN'
+                  ? 'Cierre como no entregado'
+                  : (kindLabels[r.kind] ?? 'Registro no reconocido'),
             },
             {
               label: 'Fase',

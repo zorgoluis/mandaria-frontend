@@ -492,3 +492,139 @@ it('late original rejected EXECUTION_ATTEMPT_CLOSED keeps marker until receipt l
   expect(mocks.command).toHaveBeenCalledTimes(2)
   expect(mocks.attempt).not.toHaveBeenCalled()
 })
+it.each(['RETRY_DELIVERY', 'CLOSE_UNDELIVERED'] as const)(
+  'after reload verifies applied %s («Comprar») and sends no POST',
+  async (type) => {
+    const runtime = await reload()
+    await runtime.runCommand({
+      ...command,
+      body: {
+        assignmentId,
+        expectedRevision: 4,
+        type,
+        reason: 'Private reason',
+        occurredAt: '2026-10-03T12:00:00Z',
+        confirmationMethod: 'PHONE',
+        custodianConfirmed: true,
+      },
+    })
+    const store = await import('../execution/reconciliation-store')
+    const marker = store.readResolutionMarkers().markers[0]
+    expect(marker).toMatchObject({ type })
+    const retry = type === 'RETRY_DELIVERY'
+    mocks.attempt.mockResolvedValue({
+      state: 'APPLIED',
+      resolutionId: 'resolution',
+      canStartNewAttempt: false,
+    })
+    mocks.incident.mockResolvedValue({
+      ...incidentFixture,
+      incident: {
+        ...incidentFixture.incident,
+        resolvedAt: '2026-10-03T12:00:00Z',
+      },
+      resolution: {
+        id: 'resolution',
+        type,
+        actorUserId: 'original-admin',
+        fromAssignmentId: assignmentId,
+        toAssignmentId: null,
+        confirmations: { expectedRevision: 4 },
+      },
+    })
+    // A retry keeps the same courier: the assignment stays ACTIVE and custody HELD.
+    mocks.history.mockResolvedValue([
+      {
+        id: assignmentId,
+        dispatchId: 'dispatch',
+        status: retry ? 'ACTIVE' : 'RETURNED',
+      },
+    ])
+    mocks.detail.mockResolvedValue({
+      execution: {
+        ...executionFixture,
+        revision: 5,
+        openIncidentId: null,
+        activeAssignmentId: retry ? assignmentId : null,
+        custodyStatus: retry ? 'HELD' : 'RETURNED',
+      },
+      events: {
+        items: [
+          {
+            kind: retry ? 'RETRY' : 'RETURN',
+            revision: 5,
+            assignmentId,
+            actorUserId: 'original-admin',
+            source: 'ADMIN_RESOLUTION',
+          },
+        ],
+        page: 1,
+        pageSize: 20,
+        total: 1,
+        totalPages: 1,
+      },
+    })
+    const fresh = await reload()
+    await fresh.reconcileCommand(marker.key, 'original-admin', 'SUPER_ADMIN')
+    expect(
+      (
+        await import('../execution/reconciliation-store')
+      ).readResolutionMarkers().markers,
+    ).toEqual([])
+    expect(mocks.command).toHaveBeenCalledOnce()
+  },
+)
+it('a retry whose assignment ended is not taken as applied', async () => {
+  const runtime = await reload()
+  await runtime.runCommand({
+    ...command,
+    body: {
+      assignmentId,
+      expectedRevision: 4,
+      type: 'RETRY_DELIVERY',
+      reason: 'Private reason',
+      occurredAt: '2026-10-03T12:00:00Z',
+      confirmationMethod: 'PHONE',
+      custodianConfirmed: true,
+    },
+  })
+  const store = await import('../execution/reconciliation-store')
+  const marker = store.readResolutionMarkers().markers[0]
+  mocks.attempt.mockResolvedValue({
+    state: 'APPLIED',
+    resolutionId: 'resolution',
+    canStartNewAttempt: false,
+  })
+  mocks.incident.mockResolvedValue({
+    ...incidentFixture,
+    incident: { ...incidentFixture.incident, resolvedAt: '2026-10-03' },
+    resolution: {
+      id: 'resolution',
+      type: 'RETRY_DELIVERY',
+      actorUserId: 'original-admin',
+      fromAssignmentId: assignmentId,
+      toAssignmentId: null,
+      confirmations: { expectedRevision: 4 },
+    },
+  })
+  mocks.history.mockResolvedValue([
+    { id: assignmentId, dispatchId: 'dispatch', status: 'RETURNED' },
+  ])
+  mocks.detail.mockResolvedValue({
+    execution: {
+      ...executionFixture,
+      revision: 5,
+      openIncidentId: null,
+      activeAssignmentId: null,
+      custodyStatus: 'RETURNED',
+    },
+    events: { items: [], page: 1, pageSize: 20, total: 0, totalPages: 0 },
+  })
+  await (
+    await reload()
+  ).reconcileCommand(marker.key, 'original-admin', 'SUPER_ADMIN')
+  expect(
+    (await import('../execution/reconciliation-store')).readResolutionMarkers()
+      .markers,
+  ).toHaveLength(1)
+})

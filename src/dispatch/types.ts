@@ -151,7 +151,8 @@ export interface AdminDispatch {
   deliveryRequest: {
     publicId: string
     status: string
-    integrationClientId: string
+    /** null for a direct customer request (Mandaditos). */
+    integrationClientId: string | null
   }
   deliveryQuote: {
     publicId: string

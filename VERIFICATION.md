@@ -1,3 +1,11 @@
+## 2026-11-30 — «Comprar» sin regreso en administración: comprobaciones nuevas
+
+Rama `feat/admin-comprar-no-return` desde `main` `8b5021e`. `npm run lint`, `npm run typecheck:test` y `npm run build` PASS; se mantiene el aviso previo de chunks grandes. Prettier `--check` de los archivos tocados y `git diff --check` PASS.
+
+`npm run test -- --maxWorkers=2`: **2007/2007 en 101 archivos**, cero fallos u omitidas. Log: `test-results/comprar-no-return-full.log`. Nuevas: `purchase-custody.test.tsx` (18), con reglas, cuerpos exactos de `RETRY_DELIVERY` y `CLOSE_UNDELIVERED`, reacción a cada 409, backend sin #64, opciones antes de la recogida, error de lectura del despacho, etiquetas de resolución y progreso. También 3 de reconciliación, 1 de solicitud «No entregado» y 4 de despacho (listado y detalle, sin lectura extra en B2B).
+
+No ejecutado: revisión en navegador a 1440/820/390 px y prueba contra un backend real con #64 y el flag encendido. El contrato se tomó del diff de zorgoluis/mandaria-backend#64 (`execution.service.ts`, `execution.dto.ts`, `openapi.json`, runbook y decisión 13).
+
 ## 2026-11-27 — Versión Web 1.13.0 en QA
 
 Verificaciones NUEVAS del incremento: npm run build, npm run lint y suite completa npm run test -- --maxWorkers=2 --reporter=json --outputFile=test-results/release-1.13.0.json PASS: 1977/1977 pruebas en 100 archivos, cero fallos/omitidas. Paquete y ambas versiones raíz del lock sincronizados; dependencias sin cambios; etiqueta V1.13.0 presente en el bundle compilado; diff-check PASS. Build conserva aviso previo de bundles grandes. No se repitió navegador ni integración backend; esas evidencias de reportes son históricas.

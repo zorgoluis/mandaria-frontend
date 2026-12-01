@@ -3,6 +3,13 @@ import { executionApi } from './service'
 import type { ResolutionMarker } from './reconciliation-store'
 import type { Execution, IncidentDetail } from './types'
 
+const verifiedLabels: Record<string, string> = {
+  TRANSFER: 'transferencia de custodia',
+  RETURN_TO_ORIGIN: 'devolución al origen (RETURNED)',
+  RETRY_DELIVERY:
+    'reintento de entrega (segunda vuelta); el repartidor conserva la compra',
+  CLOSE_UNDELIVERED: 'no entregado, sin regreso a la tienda',
+}
 export type ReconciliationResult = { resolved: boolean; message: string }
 const uncertain = (detail: string): ReconciliationResult => ({
   resolved: false,
@@ -76,16 +83,24 @@ export async function inspectResolution(
     )
       return uncertain('La evidencia de cierre está incompleta.')
     const transfer = resolution.type === 'TRANSFER'
+    // A retry keeps the courier and the goods: same active assignment, custody still held.
+    const retry = resolution.type === 'RETRY_DELIVERY'
     if (
       transfer
         ? source.status !== 'TRANSFERRED' ||
           !resolution.toAssignmentId ||
           !assignments.some((a) => a.id === resolution.toAssignmentId)
-        : resolution.type !== 'RETURN_TO_ORIGIN' ||
-          source.status !== 'RETURNED' ||
-          resolution.toAssignmentId !== null ||
-          head.custodyStatus !== 'RETURNED' ||
-          head.activeAssignmentId !== null
+        : retry
+          ? source.status !== 'ACTIVE' ||
+            resolution.toAssignmentId !== null ||
+            head.custodyStatus !== 'HELD' ||
+            head.activeAssignmentId !== marker.assignmentId
+          : (resolution.type !== 'RETURN_TO_ORIGIN' &&
+              resolution.type !== 'CLOSE_UNDELIVERED') ||
+            source.status !== 'RETURNED' ||
+            resolution.toAssignmentId !== null ||
+            head.custodyStatus !== 'RETURNED' ||
+            head.activeAssignmentId !== null
     )
       return uncertain(
         'La resolución y las asignaciones presentan diferencias.',
@@ -116,7 +131,7 @@ export async function inspectResolution(
       found = page.events.items.some(
         (event) =>
           event.revision === revision &&
-          event.kind === (transfer ? 'TRANSFER' : 'RETURN') &&
+          event.kind === (transfer ? 'TRANSFER' : retry ? 'RETRY' : 'RETURN') &&
           event.assignmentId ===
             (transfer ? resolution.toAssignmentId : marker.assignmentId) &&
           event.actorUserId === resolution.actorUserId &&
@@ -141,7 +156,7 @@ export async function inspectResolution(
       )
     return {
       resolved: true,
-      message: `Incidencia resuelta verificada: ${transfer ? 'transferencia de custodia' : 'devolución al origen (RETURNED)'}. Resolución, asignaciones e historial coherentes. No repetir. ${resolutionId ? 'El recibo acredita esta clave y el cierre coherente; no acredita cobro.' : 'Esta lectura acredita el cierre de la incidencia, no atribuye el resultado a la clave local ni acredita cobro.'}`,
+      message: `Incidencia resuelta verificada: ${verifiedLabels[resolution.type] ?? 'resolución no reconocida'}. Resolución, asignaciones e historial coherentes. No repetir. ${resolutionId ? 'El recibo acredita esta clave y el cierre coherente; no acredita cobro.' : 'Esta lectura acredita el cierre de la incidencia, no atribuye el resultado a la clave local ni acredita cobro.'}`,
     }
   } catch {
     return uncertain(

@@ -1,3 +1,19 @@
+## Estado actual — 2026-11-30: «Comprar» sin regreso — reintento y cierre «No entregado» en administración
+
+Solicitud: la web de administración debía poder operar la decisión 13 del propietario (backend PR #64, `PURCHASE_NO_RETURN_ENABLED`, apagado). Rama `feat/admin-comprar-no-return` desde `main` (`8b5021e`).
+
+Cambios:
+- En «Resolver con confirmación física» (incidencia de custodia, SUPER_ADMIN) hay dos resoluciones nuevas: «Reintentar entrega (segunda vuelta)» (`RETRY_DELIVERY`) y «Cerrar como no entregado» (`CLOSE_UNDELIVERED`). Sólo mandan `custodianConfirmed: true` además de los campos comunes, como exige #64.
+- La API de administración no expone el flag. Las opciones nuevas aparecen sólo en un «Comprar» directo (`goods.paymentMode = COURIER_ADVANCE` e `integrationClientId = null`) ya recogido (fase PICKED_UP o posterior). Después se ajustan con lo que responde el servidor: con 409 `PURCHASE_RETURN_NOT_ALLOWED` desaparece la devolución y aparece un aviso; con 409 `PURCHASE_RESOLUTION_NOT_APPLICABLE`, o con el 400 de validación de un backend sin #64, desaparecen el reintento y el cierre; con `PURCHASE_RETRY_EXPIRED` o `_ALREADY_USED` desaparece sólo el reintento. Lo aprendido vive en memoria de la pestaña.
+- El reintento pide marcar «El cliente pidió la segunda vuelta» (sólo en pantalla, no se envía). Explica que es por teléfono, un solo reintento dentro de 1 día desde la primera incidencia y que se cobra otra vez el envío como «Segunda vuelta», con el importe de la MQ aceptada (`deliveryQuote.amount`).
+- El cierre explica: sin cobro, sin regreso a la tienda, acuerdo con el repartidor fuera del sistema y desactivación del cliente si fue broma.
+- Errores 409 de #64 traducidos. La reconciliación de resoluciones perdidas reconoce los dos tipos nuevos: el reintento conserva la asignación ACTIVE y la custodia HELD con evento `RETRY`; el cierre se verifica como una devolución.
+- «No entregado»: detalle de la solicitud (`CANCELLED` + `cancellationReason: UNDELIVERED`), detalle de la incidencia, progreso de ejecución y detalle del despacho. Para el detalle del despacho se lee la solicitud sólo si es un «Comprar» RETURNED. En el listado de despachos, un «Comprar» RETURNED dice «Devuelto o no entregado», porque la API del listado no los distingue. Nueva familia de badge `undelivered` (ámbar). El portal del cliente suma «No entregada».
+
+Verificaciones NUEVAS: lint, `typecheck:test`, build, Prettier de los archivos tocados y diff-check PASS. Suite completa: 2007/2007 en 101 archivos, 26 pruebas nuevas. No se revisó en navegador a 1440/820/390 ni contra un backend real o con #64.
+
+Pendientes: PR a `main`, revisión visual, y probar contra backend 1.18.0 con el flag encendido. Sugerido al backend: exponer en `adminDispatchView` el motivo de la solicitud o la resolución de cierre, para que el listado distinga «No entregado».
+
 ## Estado actual — 2026-11-30: pantalla del destino de avisos de mandaditos
 
 Solicitud: crear en el admin la pantalla para registrar el destino de `mandadito.updated` y generar su secreto, que hasta ahora sólo se podía hacer con la API. Rama `feat/admin-mandaditos-webhook` desde `main` (`0a04ec5`).

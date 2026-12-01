@@ -18,6 +18,7 @@ export const kindLabels: Record<string, string> = {
   INCIDENT: 'Incidencia',
   TRANSFER: 'Transferencia de custodia',
   RETURN: 'Devolución al origen',
+  RETRY: 'Reintento de entrega (segunda vuelta)',
   DELIVERED: 'Entregado',
   ENDED: 'Ejecución finalizada',
 }

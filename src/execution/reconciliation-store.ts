@@ -1,5 +1,13 @@
 import { useSyncExternalStore } from 'react'
 import { env } from '../config/env'
+import type { ResolutionType } from './types'
+
+export const resolutionTypes: readonly string[] = [
+  'TRANSFER',
+  'RETURN_TO_ORIGIN',
+  'RETRY_DELIVERY',
+  'CLOSE_UNDELIVERED',
+] satisfies ResolutionType[]
 
 /** Durable blocking marker, not a replay payload. No names, reasons or confirmations. */
 export interface ResolutionMarker {
@@ -8,7 +16,7 @@ export interface ResolutionMarker {
   incidentId: string
   assignmentId: string
   expectedRevision: number
-  type: 'TRANSFER' | 'RETURN_TO_ORIGIN'
+  type: ResolutionType
   key: string
 }
 export const reconciliationStorageKey = `mandaria.resolution-pending.v1:${env.apiUrl}`
@@ -40,7 +48,7 @@ function decode(raw: string): {
           ) &&
           Number.isSafeInteger(v.expectedRevision) &&
           Number(v.expectedRevision) >= 0 &&
-          (v.type === 'TRANSFER' || v.type === 'RETURN_TO_ORIGIN')
+          resolutionTypes.includes(String(v.type))
         )
       })
     )

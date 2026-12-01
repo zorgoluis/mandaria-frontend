@@ -486,6 +486,28 @@ describe('detail', () => {
     ).not.toBeInTheDocument()
     expect(screen.getByRole('main')).not.toHaveTextContent('null')
   })
+  it('shows a «Comprar» closed as UNDELIVERED as «No entregado», not as cancelled', async () => {
+    details['MDR-000126'] = request({
+      id: '55555555-5555-4555-8555-555555555555',
+      publicId: 'MDR-000126',
+      integrationClientId: null,
+      integrationClient: null,
+      status: 'CANCELLED',
+      cancelledAt: '2026-11-30T13:00:00Z',
+      cancellationReason: 'UNDELIVERED',
+    })
+    mount('/delivery-requests/MDR-000126')
+    const closed = await screen
+      .findByRole('region', { name: 'No entregado' })
+      .then((node) => within(node))
+    expect(value(closed, 'Estado')).toHaveTextContent('No entregado')
+    expect(value(closed, 'Motivo')).toHaveTextContent('sin regreso a la tienda')
+    expect(value(section('Resumen'), 'Estado')).toHaveTextContent(
+      'No entregado',
+    )
+    expect(screen.getByRole('main')).not.toHaveTextContent('UNDELIVERED')
+    expect(screen.getByRole('main')).not.toHaveTextContent('Cancelada')
+  })
   it('does not call the API for a malformed publicId', () => {
     mount('/delivery-requests/not-an-id')
     expect(screen.getByText('Página no encontrada')).toBeInTheDocument()
