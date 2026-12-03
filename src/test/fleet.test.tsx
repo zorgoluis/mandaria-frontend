@@ -16,7 +16,7 @@ import { FeedbackProvider } from '../components/Feedback'
 import { FleetGate } from '../fleet/gate'
 import { FleetResourceScope } from '../fleet/resources'
 import { FleetHistory } from '../fleet/pages'
-import { SpendingEditor } from '../fleet/spending'
+import { FleetSpending, SpendingEditor } from '../fleet/spending'
 import { allows } from '../fleet/permissions'
 import { fleet } from '../fleet/service'
 import { providers } from '../providers/service'
@@ -395,6 +395,28 @@ it('late responses from a prior provider or account never appear', async () => {
       .filter((q) => q.queryKey[0] === 'fleet')
       .every((q) => q.queryKey[1] === 'other-owner'),
   ).toBe(true)
+})
+it('the mode notice names the mode for people, without wire values or revisions', async () => {
+  vi.mocked(fleet.context).mockResolvedValue(fleetContext('ADMIN_DISPATCH'))
+  render(
+    wrap(<FleetGate providerId="provider">{() => <p>Contenido</p>}</FleetGate>),
+  )
+  await screen.findByText('Contenido')
+  const notice = screen.getByText(/Modo de operación:/)
+  expect(notice).toHaveTextContent('Modo de operación: El dueño toma y asigna')
+  expect(notice).not.toHaveTextContent(/ADMIN_DISPATCH|Revisión/)
+})
+it('direct take replaces the per-driver spending switch with an explanation', async () => {
+  vi.mocked(fleet.context).mockResolvedValue(fleetContext('DRIVER_TAKE'))
+  vi.mocked(fleet.spending).mockClear()
+  render(wrap(<FleetSpending providerId="provider" driverId="driver" />))
+  await screen.findByText(/No hace falta autorizar el gasto/)
+  expect(screen.getByText(/suspéndelo o dalo\s+de baja/)).toBeInTheDocument()
+  expect(
+    screen.queryByRole('button', { name: /Habilitar gasto|Revocar gasto/ }),
+  ).not.toBeInTheDocument()
+  expect(screen.queryByText(/Estado actual/)).not.toBeInTheDocument()
+  expect(fleet.spending).not.toHaveBeenCalled()
 })
 it('membership revocation after context success removes private history and never falls back', async () => {
   render(

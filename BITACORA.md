@@ -1,3 +1,31 @@
+## Estado actual — 2026-12-03: corrección de tres hallazgos de la fase 5 en la web del dueño
+
+Solicitud del propietario: «Sí, corrígelos» (hallazgos de la fase 5 de flotilla). Rama `docs/fleet-phase5-journey` desde `QA`: commit aee8973, subido; PR 56 hacia `QA` (https://github.com/zorgoluis/mandaria-frontend/pull/56), abierto sin fusionar. Versión del paquete sin cambio (1.13.0).
+
+Cambios:
+- Franja del proveedor (`src/fleet/gate.tsx`): ahora dice «Modo de operación: El dueño toma y asigna · Consultado: <fecha>». Ya no muestra el valor técnico del modo ni la revisión, y «Última actualización» pasó a «Consultado» porque la hora es la de la consulta. Los nombres de los modos se comparten con el panel de SUPER_ADMIN (`src/fleet/mode-names.ts`).
+- «Salidas de flotilla» (`src/fleet-exit/pages.tsx`): «Inicio de afiliación», «Solicitada» y «Completada» usan el formato de fecha común en lugar de ISO.
+- Ficha del conductor (`src/fleet/spending.tsx`): con la flotilla en toma directa (`DRIVER_TAKE`) el interruptor de gasto se sustituye por una explicación (cada toma se cubre con créditos de la flotilla; para cortar el gasto, suspender o dar de baja) y no se consulta la autorización. Corresponde a la decisión D10 del contrato de flotilla 2.0.0. En los demás modos el panel no cambia.
+- Baja del conductor (`src/fleet-exit/commands.tsx`): cuando la consulta de afiliación responde 404 porque el conductor ya salió, se informa «La desvinculación se completó: el conductor ya no pertenece a esta flotilla. Tu sesión sigue vigente.» (o «No hay una afiliación vigente…» si no hay recibo en pantalla). «El acceso cambió… reautentica» queda sólo para 401, 403 y 404 de otras consultas. Los datos privados se siguen retirando igual.
+
+Verificaciones de esta tarea: en `VERIFICATION.md`. No se revisó en navegador ni a 1440/820/390; son cambios de texto y de una rama condicional, cubiertos con pruebas de componentes.
+
+Pendientes: «Solicitada» en el enlace «Ver salida» y la fecha de los avisos siguen en ISO (no estaban entre los hallazgos); revisión visual; sesión de SUPER_ADMIN y carga de archivos desde la web.
+
+## Estado actual — 2026-12-02: fase 5 de flotilla, recorrido conjunto con la web del dueño (sin cambios de código)
+
+Solicitud: fase 5 del contrato de flotilla 2.0.0 (recorrido conjunto). Rama `docs/fleet-phase5-journey` desde `QA` (dac592c, con los PR 54 y 55 fusionados), sin commit. Detalle del entorno y de los pasos en la bitácora y `VERIFICATION.md` del backend.
+
+Recorrido en esta web, como dueño (PROVIDER_ADMIN) de una flotilla sintética contra una instancia local aislada: activación de cuenta por invitación, inicio de sesión, invitación de conductor, alta de unidad, activación y emparejamiento del conductor, analítico (antes y después de la baja) y baja del conductor desde «Salidas de flotilla». Todo PASS.
+
+Hallazgos en esta web (no corregidos):
+- Franja del proveedor: «Modo: ADMIN_DISPATCH · Revisión 0» sin traducir, y «Última actualización» con la hora de la consulta aunque el modo nunca cambió.
+- «Salidas de flotilla»: «Inicio de afiliación» en formato ISO.
+- Ficha del conductor: el panel «Gasto con créditos de la flotilla» sigue visible con la flotilla en toma directa y dice «Revocado», pero la toma directa no lo consulta.
+- Tras aplicar la baja, junto al recibo `APPLIED` aparece «El acceso cambió… reautentica la misma cuenta» aunque la sesión del dueño sigue válida.
+
+No ejecutado: la web como SUPER_ADMIN (incluido el panel «Modo de operación de la flotilla»), carga de imágenes documentales desde la web, revisión a 1440/820/390 y pruebas automáticas (no hubo cambios).
+
 ## Estado actual — 2026-12-02: modo de operación de la flotilla en la ficha del proveedor (SUPER_ADMIN), en PR hacia QA
 
 Solicitud: pantalla de administración general para cambiar el modo de operación de una flotilla (contrato de flotilla 2.0.0 del backend). Sin ella no se podía pasar una flotilla a `DRIVER_TAKE` desde la web. Rama `feat/admin-fleet-operation-mode` desde `QA`: commit fab76b9, subido; PR 55 hacia `QA` (https://github.com/zorgoluis/mandaria-frontend/pull/55), abierto sin fusionar. La rama incorpora `QA` con el PR 54 (`feat/fleet-owner-web`) ya fusionado; el conflicto en esta bitácora y en `VERIFICATION.md` se resolvió conservando ambas entradas.

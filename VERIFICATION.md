@@ -1,3 +1,15 @@
+## 2026-12-03 — Corrección de hallazgos de la fase 5 (comprobaciones nuevas)
+
+Rama `docs/fleet-phase5-journey`, sin commit. `npm run lint`, `npm run typecheck:test` y `npm run build` PASS (se mantiene el aviso previo de chunks grandes). `npm run test`: **2022/2022**, cero fallos.
+
+Pruebas nuevas en `fleet.test.tsx` (2): la franja nombra el modo sin valor técnico ni revisión; en toma directa el panel de gasto muestra la explicación, sin botones y sin consultar la autorización. Ajustada en `fleet-exit.test.tsx`: tras una baja completada con 404 de afiliación se muestra el aviso de desvinculación y no «El acceso cambió». No ejecutado: navegador, anchos 1440/820/390.
+
+## 2026-12-02 — Fase 5 de flotilla: recorrido como dueño en navegador (comprobación nueva)
+
+`QA` dac592c en Vite local contra una instancia sintética aislada del backend. Como PROVIDER_ADMIN: activación por invitación, inicio de sesión, invitación de conductor, alta de unidad, activación y emparejamiento, analítico (1 viaje, 60.00 MXN, 5 créditos, saldo 95; tras la baja «Ya no está en la flotilla») y baja del conductor. PASS. Ancho de ventana 647 a 1024 px, sin revisión formal a 1440/820/390.
+
+No ejecutado: sesión de SUPER_ADMIN, carga de archivos, lint, build y pruebas (sin cambios de código).
+
 ## 2026-12-02 — Modo de operación de la flotilla (SUPER_ADMIN): comprobaciones nuevas
 
 Rama `feat/admin-fleet-operation-mode` desde `QA`, sin commit. `npm run lint`, `npm run typecheck:test` y `npm run build` PASS; se mantiene el aviso previo de chunks grandes.

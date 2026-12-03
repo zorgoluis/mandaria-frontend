@@ -19,7 +19,21 @@ export function FleetSpending({
   return (
     <FleetGate providerId={providerId}>
       {(context) =>
-        allows(context, 'canManageResources') ? (
+        context.operationMode === 'DRIVER_TAKE' ? (
+          // The per-driver switch is not read when drivers take on their own.
+          <section className="panel panel-body">
+            <h2>Gasto con créditos de la flotilla</h2>
+            <p>
+              Tus conductores toman servicios por su cuenta y cada toma se cubre
+              con los créditos de la flotilla. No hace falta autorizar el gasto
+              conductor por conductor: basta con que esté activo en tu flotilla.
+            </p>
+            <p>
+              Para que un conductor deje de gastar créditos, suspéndelo o dalo
+              de baja.
+            </p>
+          </section>
+        ) : allows(context, 'canManageResources') ? (
           <SpendingEditor
             key={`${user?.id}:${providerId}:${driverId}`}
             providerId={providerId}

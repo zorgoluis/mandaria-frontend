@@ -3,7 +3,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../auth/context'
 import { ErrorState, Loading } from '../components/ui'
 import { ApiError } from '../services/errors'
+import { date } from '../utils/format'
 import { fleet } from './service'
+import { modeNames } from './mode-names'
 import { FleetContext } from './permissions'
 import type { OperationContext } from './types'
 
@@ -51,8 +53,8 @@ export function FleetGate({
   return (
     <FleetContext.Provider value={query.data}>
       <div className="notice" role="status">
-        Modo: {query.data.operationMode} · Revisión {query.data.revision} ·
-        Última actualización: {new Date(query.dataUpdatedAt).toLocaleString()}
+        Modo de operación: {modeNames[query.data.operationMode]} · Consultado:{' '}
+        {date(new Date(query.dataUpdatedAt).toISOString())}
         <button className="text-button" onClick={() => void query.refetch()}>
           Actualizar modo
         </button>

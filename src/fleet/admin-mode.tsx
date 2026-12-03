@@ -5,15 +5,11 @@ import { Notice, Panel, SummaryList } from '../components/design'
 import { useFeedback } from '../components/feedback-context'
 import { useAuth } from '../auth/context'
 import { date } from '../utils/format'
+import { modeNames } from './mode-names'
 import { fleetAdmin } from './service'
 import type { OperationMode } from './types'
 
-const names: Record<OperationMode, string> = {
-  ADMIN_DISPATCH: 'El dueño toma y asigna',
-  DRAINING: 'En transición (sin tomas nuevas del dueño)',
-  DRIVER_TAKE: 'Los conductores toman por su cuenta',
-  PAUSED: 'En pausa',
-}
+const names = modeNames
 const badges: Record<OperationMode, string> = {
   ADMIN_DISPATCH: 'OPEN',
   DRAINING: 'PENDING',
