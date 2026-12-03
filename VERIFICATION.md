@@ -1,6 +1,6 @@
 ## 2026-12-03 — Retiro del despacho del dueño (comprobaciones nuevas)
 
-Rama `feat/retire-owner-dispatch`, sin commit. `npx tsc --noEmit -p tsconfig.app.json` y `-p tsconfig.test.json`, `npm run lint` y `npm run build` PASS (se mantiene el aviso previo de chunks grandes). `npm run test`: 100 archivos, 1888/1889 en la primera corrida; el fallo era la lista esperada del menú del dueño en `flows.test.tsx`, que aún incluía «Servicios». Corregida la expectativa, la suite completa se repitió: **1889/1889**, 100 archivos.
+Rama `feat/retire-owner-dispatch`, verificada antes del commit 259ad8d. `npx tsc --noEmit -p tsconfig.app.json` y `-p tsconfig.test.json`, `npm run lint` y `npm run build` PASS (se mantiene el aviso previo de chunks grandes). `npm run test`: 100 archivos, 1888/1889 en la primera corrida; el fallo era la lista esperada del menú del dueño en `flows.test.tsx`, que aún incluía «Servicios». Corregida la expectativa, la suite completa se repitió: **1889/1889**, 100 archivos.
 
 El total bajó respecto a la corrida del 2026-12-03 anterior (2022) porque se eliminaron las pruebas de las pantallas retiradas (servicios del dueño, asignación, gasto, recuperación de avances del dueño). Pruebas nuevas o reescritas: modos retirados o desconocidos no autorizan nada; `/services` muestra 404; pausar una flotilla con trabajo en curso; el servicio de despachos solo expone `adminDispatches`; el contexto del dueño no tiene rutas de gasto.
 

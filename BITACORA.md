@@ -1,6 +1,6 @@
 ## Estado actual — 2026-12-03: retiro del despacho del dueño y de `ADMIN_DISPATCH`
 
-Solicitud del propietario: «Ya acepté los PR, retira ADMIN_DISPATCH y el despacho del dueño», con retiro completo en backend, web y app; las flotillas existentes pasan a `PAUSED` y las nuevas operan en `DRIVER_TAKE`. Rama `feat/retire-owner-dispatch`, sin commit.
+Solicitud del propietario: «Ya acepté los PR, retira ADMIN_DISPATCH y el despacho del dueño», con retiro completo en backend, web y app; las flotillas existentes pasan a `PAUSED` y las nuevas operan en `DRIVER_TAKE`. Rama `feat/retire-owner-dispatch`: commit 259ad8d, subido; PR 57 hacia `QA` (https://github.com/zorgoluis/mandaria-frontend/pull/57), abierto sin fusionar. Backend: PR 79; app: PR 22.
 
 Cambios:
 - Eliminados: `src/dispatch/pages.tsx` (servicios del dueño), `src/fleet/spending.tsx`, `src/delivery-assignments/panel.tsx` y `use-assignments.ts`, `src/execution/historical-recovery.tsx` y `historical-store.ts`, con sus pruebas. Fuera del menú y de las rutas: «Servicios».
