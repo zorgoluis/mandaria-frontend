@@ -1,3 +1,15 @@
+## 2026-12-02 — Gestión del dueño de flotilla (fase 4)
+
+| Comprobación | Resultado |
+|---|---|
+| `npm run lint` | PASS |
+| `npm run typecheck:test` | PASS |
+| `npm run build` | PASS |
+| `npm run test` | 2016/2016 en 102 archivos |
+| Prettier de archivos tocados | PASS |
+| Navegador a 1440/820/390 | No ejecutado |
+| Contra backend real | No ejecutado |
+
 ## 2026-11-30 — «Comprar» sin regreso en administración: comprobaciones nuevas
 
 Rama `feat/admin-comprar-no-return` desde `main` `8b5021e`. `npm run lint`, `npm run typecheck:test` y `npm run build` PASS; se mantiene el aviso previo de chunks grandes. Prettier `--check` de los archivos tocados y `git diff --check` PASS.

@@ -7,9 +7,11 @@ export const reasons: Record<string, string> = {
     'Hay un efecto operativo sin resolver. Recupera el intento por su procedimiento autorizado.',
   OPERATIONAL_STATE_INCONSISTENT:
     'La operación requiere revisión administrativa.',
-  FEATURE_DISABLED: 'No se admiten nuevas solicitudes de salida.',
+  // Backend: an exit can only start while the fleet operates in DRIVER_TAKE.
+  FEATURE_DISABLED:
+    'La baja y la salida sólo están disponibles mientras la flotilla opera con toma directa de sus conductores.',
   FLEET_EXIT_DISABLED:
-    'No se admiten nuevas solicitudes. Se conservan lecturas y recuperación.',
+    'La flotilla no opera con toma directa: no se admiten nuevas bajas ni salidas. Se conservan lecturas y recuperación.',
   NOT_AFFILIATED: 'Sin afiliación actual.',
   EXIT_ALREADY_REQUESTED: 'La salida ya está registrada; consulta su estado.',
   EXIT_COMPLETED: 'La salida está completada.',

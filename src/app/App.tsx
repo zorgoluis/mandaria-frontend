@@ -1,4 +1,5 @@
 import { ReportsPage } from '../admin-reports/page'
+import { ProviderAnalyticsPage } from '../provider-analytics/page'
 import { IndependentRecovery } from '../driver-portal/recovery'
 import { ReceptionPage } from '../driver-portal/reception'
 import { AssistancePage } from '../assistance/pages'
@@ -487,6 +488,11 @@ export function App() {
               }
             />
             <Route path="provider/credits" element={<MyCreditsPage />} />
+            {/* Fleet contract 2.0.0: the owner reads what its own fleet did. */}
+            <Route
+              path="provider/analytics"
+              element={<ProviderAnalyticsPage />}
+            />
             {/* V1.7: provider dispatch claiming is PROVIDER_ADMIN only (backend enforces it too). */}
             <Route path="fleet-services" element={<FleetServicesPage />} />
             <Route
