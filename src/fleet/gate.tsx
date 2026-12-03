@@ -37,18 +37,12 @@ export function FleetGate({
         queryKey: ['fleet', user?.id, providerId],
         predicate: (q) => q.queryKey[3] !== 'context',
       })
-      client.removeQueries({ queryKey: ['dispatches', 'provider', providerId] })
-      client.removeQueries({ queryKey: ['delivery-assignments', providerId] })
     }
   }, [query.error, client, user?.id, providerId])
   if (query.isPending) return <Loading />
   if (query.isError)
     return <ErrorState error={query.error} retry={() => void query.refetch()} />
-  if (
-    !['ADMIN_DISPATCH', 'DRAINING', 'DRIVER_TAKE', 'PAUSED'].includes(
-      query.data.operationMode,
-    )
-  )
+  if (!['DRIVER_TAKE', 'PAUSED'].includes(query.data.operationMode))
     return <p role="alert">Modo de operación desconocido. Consulta soporte.</p>
   return (
     <FleetContext.Provider value={query.data}>

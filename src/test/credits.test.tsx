@@ -20,11 +20,9 @@ import {
 } from '../credits/service'
 import { creditPolicies } from '../credit-policies/service'
 import { independentDrivers } from '../independent-drivers/service'
-import { providerDispatches } from '../dispatch/service'
 import { providers } from '../providers/service'
 import type { AdminCreditLedgerEntry, CreditAccount } from '../credits/types'
 import type { CreditPolicy } from '../credit-policies/types'
-import type { ProviderDispatch } from '../dispatch/types'
 import type { Role } from '../types/api'
 
 vi.mock('../credits/service', () => ({
@@ -66,12 +64,6 @@ vi.mock('../independent-drivers/service', () => ({
   },
 }))
 vi.mock('../dispatch/service', () => ({
-  providerDispatches: {
-    list: vi.fn(),
-    get: vi.fn(),
-    claim: vi.fn(),
-    release: vi.fn(),
-  },
   adminDispatches: { list: vi.fn(), get: vi.fn() },
 }))
 vi.mock('../delivery-assignments/service', () => ({
@@ -205,51 +197,6 @@ const profile = (id: string, name: string) => ({
   membershipRole: 'OWNER' as const,
   limits: { maxDrivers: 10, maxVehicles: 10 },
 })
-function dispatch(overrides: Partial<ProviderDispatch> = {}): ProviderDispatch {
-  return {
-    id: DISPATCH,
-    status: 'OPEN',
-    access: 'OFFER',
-    serviceType: 'LOCAL_DELIVERY',
-    serviceZone: { code: 'OCOZOCOAUTLA', name: 'Ocozocoautla' },
-    openedAt: stamp,
-    expiresAt: new Date(Date.now() + 8 * 60_000).toISOString(),
-    claimedByMe: false,
-    claimedAt: null,
-    cancelledAt: null,
-    deliveredAt: null,
-    myCandidate: {
-      status: 'OFFERED',
-      offeredAt: stamp,
-      claimedAt: null,
-      releasedAt: null,
-      releaseReason: null,
-    },
-    service: {
-      deliveryFee: { amount: '50.00', currency: 'MXN' },
-      route: { distanceMeters: 4200, durationSeconds: 780 },
-      pickup: {
-        address: 'Av. Central 123, Ocozocoautla',
-        latitude: 16.76,
-        longitude: -93.37,
-      },
-      dropoff: {
-        address: 'Calle Norte 45, Ocozocoautla',
-        latitude: 16.77,
-        longitude: -93.38,
-      },
-      packages: [
-        { category: 'FOOD', quantity: 1, weightKg: null, isFragile: false },
-      ],
-      goods: null,
-    },
-    assignment: null,
-    assignmentDeadline: null,
-    assignmentOverdue: false,
-    creditCost: 7,
-    ...overrides,
-  }
-}
 
 function mount(path: string, role: Role = 'SUPER_ADMIN') {
   render(
@@ -691,31 +638,6 @@ describe('DRIVER · mis créditos', () => {
     expect(creditPolicies.list).not.toHaveBeenCalled()
     expect(providerCreditsAdmin.account).not.toHaveBeenCalled()
     expect(myProviderCredits.account).not.toHaveBeenCalled()
-  })
-})
-
-describe('los créditos no son dinero', () => {
-  it('muestra el costo del servicio en créditos, nunca en pesos', async () => {
-    vi.mocked(providerDispatches.list).mockResolvedValue(page([dispatch()]))
-    mount('/services', 'PROVIDER_ADMIN')
-    const card = await screen.findByRole('article')
-    expect(within(card).getByText('Cuesta 7 créditos')).toBeInTheDocument()
-    expect(card.textContent).not.toContain('$7')
-    expect(card.textContent).not.toContain('7 MXN')
-    // The delivery fee stays money and stays separate.
-    expect(within(card).getByText('$50.00 MXN')).toBeInTheDocument()
-  })
-
-  it('un costo no registrado no se muestra como cero créditos', async () => {
-    vi.mocked(providerDispatches.list).mockResolvedValue(
-      page([dispatch({ creditCost: null })]),
-    )
-    mount('/services', 'PROVIDER_ADMIN')
-    const card = await screen.findByRole('article')
-    expect(
-      within(card).getByText('Cuesta Sin costo registrado'),
-    ).toBeInTheDocument()
-    expect(card.textContent).not.toContain('0 créditos')
   })
 })
 

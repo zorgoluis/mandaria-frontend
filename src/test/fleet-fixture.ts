@@ -5,22 +5,12 @@ import type {
   Participation,
 } from '../fleet/types'
 export function fleetContext(
-  operationMode: OperationMode = 'ADMIN_DISPATCH',
+  operationMode: OperationMode = 'DRIVER_TAKE',
 ): OperationContext {
-  const historical = ['ADMIN_DISPATCH', 'DRAINING'].includes(operationMode)
   return {
     operationMode,
     revision: '3',
-    capabilities: {
-      canManageResources: true,
-      canObserveServices: true,
-      canClaim: operationMode === 'ADMIN_DISPATCH',
-      canAssign: historical,
-      canReassign: historical,
-      canRelease: historical,
-      canDeliver: historical,
-      canMutateIncidents: historical,
-    },
+    capabilities: { canManageResources: true, canObserveServices: true },
   }
 }
 export const segment: Participation = {

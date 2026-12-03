@@ -1,3 +1,17 @@
+## Estado actual — 2026-12-03: retiro del despacho del dueño y de `ADMIN_DISPATCH`
+
+Solicitud del propietario: «Ya acepté los PR, retira ADMIN_DISPATCH y el despacho del dueño», con retiro completo en backend, web y app; las flotillas existentes pasan a `PAUSED` y las nuevas operan en `DRIVER_TAKE`. Rama `feat/retire-owner-dispatch`: commit 259ad8d, subido; PR 57 hacia `QA` (https://github.com/zorgoluis/mandaria-frontend/pull/57), abierto sin fusionar. Backend: PR 79; app: PR 22.
+
+Cambios:
+- Eliminados: `src/dispatch/pages.tsx` (servicios del dueño), `src/fleet/spending.tsx`, `src/delivery-assignments/panel.tsx` y `use-assignments.ts`, `src/execution/historical-recovery.tsx` y `historical-store.ts`, con sus pruebas. Fuera del menú y de las rutas: «Servicios».
+- `dispatch` y `delivery-assignments` conservan solo lo que usa la auditoría de SUPER_ADMIN (`adminDispatches`, `adminAssignments.history`, insignias e historial).
+- Flotilla: dos modos y dos capacidades (`canManageResources`, `canObserveServices`); cualquier otro modo no autoriza nada. Panel de SUPER_ADMIN con «Los conductores toman por su cuenta» y «En pausa»; el aviso de trabajo en curso solo aparece al querer reactivar.
+- Ejecución: superficies `driver` y `admin`; el panel solo actúa para SUPER_ADMIN.
+
+Verificaciones de esta tarea: en `VERIFICATION.md` (tipos, lint, build y 1889/1889 pruebas).
+
+Pendientes: revisión en navegador; desplegar junto con el backend de la misma rama (la web anterior llamaría a rutas que ahora responden 404).
+
 ## Estado actual — 2026-12-03: corrección de tres hallazgos de la fase 5 en la web del dueño
 
 Solicitud del propietario: «Sí, corrígelos» (hallazgos de la fase 5 de flotilla). Rama `docs/fleet-phase5-journey` desde `QA`: commit aee8973, subido; PR 56 hacia `QA` (https://github.com/zorgoluis/mandaria-frontend/pull/56), abierto sin fusionar. Versión del paquete sin cambio (1.13.0).

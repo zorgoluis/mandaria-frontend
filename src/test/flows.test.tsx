@@ -246,7 +246,6 @@ describe('auth and permissions UX', () => {
       'Mi proveedor',
       'Salidas de flotilla',
       'Verificación documental',
-      'Servicios',
       'Envíos de mi flotilla',
       'Créditos',
       'Analítico',

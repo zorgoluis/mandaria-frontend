@@ -181,7 +181,6 @@ beforeEach(() => {
   queryClient.clear()
   vi.resetAllMocks()
   vi.mocked(fleet.context).mockResolvedValue(fleetContext())
-  vi.mocked(fleet.spending).mockResolvedValue({ enabled: false, revision: '0' })
   vi.mocked(invitations.list).mockResolvedValue(
     page([pending, expired, accepted]),
   )

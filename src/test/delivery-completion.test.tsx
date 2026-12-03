@@ -13,16 +13,12 @@ import { AuthContext } from '../auth/context'
 import { FeedbackProvider } from '../components/Feedback'
 import { queryClient } from '../services/query'
 import { normalizeError } from '../services/errors'
-import { providerDispatches } from '../dispatch/service'
-import { deliveryAssignments } from '../delivery-assignments/service'
 import { providers } from '../providers/service'
 import { driverPortal } from '../driver-portal/service'
 import { myDriverCredits, myProviderCredits } from '../credits/service'
 import { dispatchStatusLabels } from '../dispatch/format'
 import { assignmentStatusLabels } from '../delivery-assignments/format'
-import { canDeliver, isClaimOwner, legacyProjection } from '../dispatch/rules'
-import type { DeliveryAssignment } from '../delivery-assignments/types'
-import type { DispatchService, ProviderDispatch } from '../dispatch/types'
+import { legacyProjection } from '../dispatch/rules'
 import type {
   DriverDispatch,
   DriverSelf,
@@ -32,24 +28,9 @@ import type { CreditAccount } from '../credits/types'
 import type { Role } from '../types/api'
 
 vi.mock('../dispatch/service', () => ({
-  providerDispatches: {
-    list: vi.fn(),
-    get: vi.fn(),
-    claim: vi.fn(),
-    release: vi.fn(),
-    deliver: vi.fn(),
-  },
   adminDispatches: { list: vi.fn(), get: vi.fn() },
 }))
 vi.mock('../delivery-assignments/service', () => ({
-  deliveryAssignments: {
-    assign: vi.fn(),
-    reassign: vi.fn(),
-    cancel: vi.fn(),
-    history: vi.fn(),
-    availableDrivers: vi.fn(),
-    availableVehicles: vi.fn(),
-  },
   adminAssignments: { history: vi.fn() },
 }))
 vi.mock('../providers/service', () => ({
@@ -126,93 +107,6 @@ const emptyLedger = {
   totalPages: 0,
 }
 
-function service(over: Partial<DispatchService> = {}): DispatchService {
-  return {
-    deliveryFee: { amount: '60.00', currency: 'MXN' },
-    route: { distanceMeters: 4700, durationSeconds: 780 },
-    pickup: {
-      address: 'Av. Central 123',
-      latitude: 16.76,
-      longitude: -93.37,
-      contactName: 'Restaurante Centro',
-      contactPhone: '+52 961 000 0001',
-      instructions: null,
-    },
-    dropoff: {
-      address: 'Calle Norte 45',
-      latitude: 16.77,
-      longitude: -93.38,
-      contactName: 'Ana',
-      contactPhone: '+52 961 000 0002',
-      instructions: null,
-    },
-    packages: [
-      { category: 'FOOD', quantity: 1, weightKg: null, isFragile: false },
-    ],
-    goods: {
-      paymentMode: 'PREPAID',
-      value: '800.00',
-      currency: 'MXN',
-      driverAdvancesGoods: false,
-      driverAdvanceAmount: null,
-    },
-    deliveryRequestPublicId: 'MDR-000900',
-    externalReference: null,
-    ...over,
-  }
-}
-function owned(over: Partial<ProviderDispatch> = {}): ProviderDispatch {
-  return {
-    id: DISPATCH,
-    trackingMode: 'LEGACY',
-    status: 'CLAIMED',
-    access: 'OWNER',
-    serviceType: 'LOCAL_DELIVERY',
-    serviceZone: { code: 'OCOZOCOAUTLA', name: 'Ocozocoautla' },
-    openedAt: stamp,
-    expiresAt: stamp,
-    claimedByMe: true,
-    claimedAt: stamp,
-    cancelledAt: null,
-    deliveredAt: null,
-    myCandidate: {
-      status: 'CLAIMED',
-      offeredAt: stamp,
-      claimedAt: stamp,
-      releasedAt: null,
-      releaseReason: null,
-    },
-    service: service(),
-    assignment: null,
-    assignmentDeadline: new Date(Date.now() + 5 * 60_000).toISOString(),
-    assignmentOverdue: false,
-    creditCost: 7,
-    ...over,
-  }
-}
-const delivered = owned({ status: 'DELIVERED', deliveredAt: DELIVERED_AT })
-const assignment = (
-  over: Partial<DeliveryAssignment> = {},
-): DeliveryAssignment => ({
-  id: 'assignment-1',
-  dispatchId: DISPATCH,
-  providerId: A,
-  status: 'ACTIVE',
-  driver: { id: DRIVER_ID, name: 'Carlos' },
-  vehicle: { id: MOTO, identifier: 'MOTO-03', type: 'MOTORCYCLE' },
-  assignedAt: stamp,
-  assignedByUserId: 'user-1',
-  endedAt: null,
-  endedByUserId: null,
-  endReason: null,
-  endReasonDetail: null,
-  ...over,
-})
-const completed = assignment({
-  status: 'COMPLETED',
-  endedAt: DELIVERED_AT,
-  endedByUserId: 'user-1',
-})
 const profile = (id: string, name: string) => ({
   id,
   name,
@@ -355,7 +249,6 @@ function mount(path: string, role: Role = 'PROVIDER_ADMIN') {
     </QueryClientProvider>,
   )
 }
-const detailPath = `/services/${DISPATCH}?providerId=${A}`
 const dialog = () => within(screen.getByRole('dialog'))
 const deliverButton = () =>
   screen.findByRole('button', { name: 'MARCAR COMO ENTREGADO' })
@@ -366,10 +259,6 @@ beforeEach(() => {
   vi.mocked(fleet.context).mockResolvedValue(fleetContext())
   vi.mocked(providers.profiles).mockResolvedValue(page([profile(A, 'Rápidos')]))
   vi.mocked(providers.profile).mockResolvedValue(profile(A, 'Rápidos'))
-  vi.mocked(providerDispatches.get).mockResolvedValue(owned())
-  vi.mocked(providerDispatches.list).mockResolvedValue(page([owned()]))
-  vi.mocked(providerDispatches.deliver).mockResolvedValue(delivered)
-  vi.mocked(deliveryAssignments.history).mockResolvedValue([assignment()])
   vi.mocked(myProviderCredits.account).mockResolvedValue(account)
   vi.mocked(myProviderCredits.ledger).mockResolvedValue(emptyLedger)
   vi.mocked(myDriverCredits.account).mockResolvedValue({
@@ -385,165 +274,6 @@ beforeEach(() => {
   vi.mocked(driverPortal.available).mockResolvedValue(page([]))
   vi.mocked(driverPortal.deliver).mockResolvedValue(
     driverDispatch({ status: 'DELIVERED', deliveredAt: DELIVERED_AT }),
-  )
-})
-
-describe('provider completion', () => {
-  it('offers the completion only with a claimed service and someone executing it', async () => {
-    mount(detailPath)
-    const button = await deliverButton()
-    expect(button).toBeEnabled()
-    // The identifying information is on the page before confirming anything.
-    expect(screen.getByText('Av. Central 123')).toBeInTheDocument()
-    expect(screen.getByText('Calle Norte 45')).toBeInTheDocument()
-    const panel = within(screen.getByRole('region', { name: 'Asignación' }))
-    expect((await panel.findAllByText('Carlos')).length).toBeGreaterThan(0)
-    expect(panel.getAllByText(/MOTO-03/).length).toBeGreaterThan(0)
-    expect(providerDispatches.deliver).not.toHaveBeenCalled()
-  })
-  it('confirms with an explicit dialog and refreshes from the backend', async () => {
-    mount(detailPath)
-    const user = userEvent.setup()
-    await user.click(await deliverButton())
-    const modal = dialog()
-    expect(
-      screen.getByRole('dialog', { name: '¿Confirmar entrega?' }),
-    ).toBeInTheDocument()
-    expect(
-      modal.getByText(
-        'Confirma que el repartidor ya realizó la entrega al destino.',
-      ),
-    ).toBeInTheDocument()
-    expect(modal.getByRole('note')).toHaveTextContent(
-      'Esta acción no se puede deshacer.',
-    )
-    // "confirmar" contains "firma", so the words are matched with boundaries.
-    // No payment, refund, customer confirmation or proof of delivery is implied.
-    expect(screen.getByRole('dialog').textContent ?? '').not.toMatch(
-      /\bpago\b|reembolso|devoluci|\bfoto\b|fotograf|\bfirma\b|evidencia|comprobante|OTP|PIN/i,
-    )
-    expect(modal.getAllByText('Carlos').length).toBeGreaterThan(0)
-    vi.mocked(providerDispatches.get).mockResolvedValue(delivered)
-    vi.mocked(deliveryAssignments.history).mockResolvedValue([completed])
-    await user.click(modal.getByRole('button', { name: 'Confirmar entrega' }))
-    await waitFor(() =>
-      expect(providerDispatches.deliver).toHaveBeenCalledWith(A, DISPATCH),
-    )
-    // The dispatch and the assignment history are read back before anything is shown.
-    await waitFor(() =>
-      expect(
-        vi.mocked(providerDispatches.get).mock.calls.length,
-      ).toBeGreaterThan(1),
-    )
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect((await screen.findAllByText('Entregado')).length).toBeGreaterThan(0)
-    expect(
-      screen.queryByRole('button', { name: 'MARCAR COMO ENTREGADO' }),
-    ).toBeNull()
-  })
-  it('sends no body at all: the backend derives who confirmed and when', async () => {
-    mount(detailPath)
-    const user = userEvent.setup()
-    await user.click(await deliverButton())
-    await user.click(
-      dialog().getByRole('button', { name: 'Confirmar entrega' }),
-    )
-    await waitFor(() => expect(providerDispatches.deliver).toHaveBeenCalled())
-    expect(vi.mocked(providerDispatches.deliver).mock.calls[0]).toEqual([
-      A,
-      DISPATCH,
-    ])
-  })
-  it('cancelling the dialog calls no mutation', async () => {
-    mount(detailPath)
-    const user = userEvent.setup()
-    await user.click(await deliverButton())
-    await user.click(dialog().getByRole('button', { name: 'Cancelar' }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(providerDispatches.deliver).not.toHaveBeenCalled()
-  })
-  it('a fast double click sends a single request', async () => {
-    let resolve: ((value: ProviderDispatch) => void) | undefined
-    vi.mocked(providerDispatches.deliver).mockReturnValue(
-      new Promise<ProviderDispatch>((r) => {
-        resolve = r
-      }),
-    )
-    mount(detailPath)
-    const user = userEvent.setup()
-    await user.click(await deliverButton())
-    const confirm = dialog().getByRole('button', { name: 'Confirmar entrega' })
-    await user.click(confirm)
-    await user.click(confirm)
-    await user.click(confirm)
-    expect(providerDispatches.deliver).toHaveBeenCalledTimes(1)
-    expect(confirm).toBeDisabled()
-    resolve?.(delivered)
-  })
-  it('shows a delivered service as terminal, with no incompatible action', async () => {
-    vi.mocked(providerDispatches.get).mockResolvedValue(delivered)
-    vi.mocked(deliveryAssignments.history).mockResolvedValue([completed])
-    mount(detailPath)
-    expect((await screen.findAllByText('Entregado')).length).toBeGreaterThan(0)
-    for (const name of [
-      'MARCAR COMO ENTREGADO',
-      'LIBERAR SERVICIO',
-      'ASIGNAR',
-      'REASIGNAR',
-      'CANCELAR ASIGNACIÓN',
-      'TOMAR SERVICIO',
-    ])
-      expect(screen.queryByRole('button', { name })).toBeNull()
-    // There is no undo: DELIVERED is terminal.
-    expect(
-      screen.queryByRole('button', {
-        name: /Reabrir|Deshacer|Volver a activo/i,
-      }),
-    ).toBeNull()
-  })
-  it('keeps who delivered it and the completed assignment visible afterwards', async () => {
-    vi.mocked(providerDispatches.get).mockResolvedValue(delivered)
-    vi.mocked(deliveryAssignments.history).mockResolvedValue([completed])
-    mount(detailPath)
-    const panel = within(
-      await screen.findByRole('region', { name: 'Asignación' }),
-    )
-    expect((await panel.findAllByText('Carlos')).length).toBeGreaterThan(0)
-    expect(panel.getAllByText(/MOTO-03/).length).toBeGreaterThan(0)
-    expect(panel.getAllByText('Entrega completada').length).toBeGreaterThan(0)
-    expect(screen.getByText(/Servicio entregado/)).toBeInTheDocument()
-  })
-  it('does not offer the completion without an active assignment', async () => {
-    vi.mocked(deliveryAssignments.history).mockResolvedValue([])
-    mount(detailPath)
-    expect(await screen.findByRole('button', { name: 'ASIGNAR' })).toBeEnabled()
-    expect(
-      screen.queryByRole('button', { name: 'MARCAR COMO ENTREGADO' }),
-    ).toBeNull()
-  })
-  it('represents no credit movement for the delivery', async () => {
-    mount(detailPath)
-    const user = userEvent.setup()
-    await user.click(await deliverButton())
-    const modal = dialog()
-    expect(
-      modal.queryByText(/cr[ée]dito|SERVICE_AWARD|SERVICE_REFUND|saldo/i),
-    ).toBeNull()
-    vi.mocked(providerDispatches.get).mockResolvedValue(delivered)
-    await user.click(modal.getByRole('button', { name: 'Confirmar entrega' }))
-    await waitFor(() => expect(providerDispatches.deliver).toHaveBeenCalled())
-    expect(myProviderCredits.ledger).not.toHaveBeenCalled()
-  })
-  it.each<Role>(['SUPER_ADMIN', 'DRIVER'])(
-    '%s never reaches the provider completion',
-    async (role) => {
-      mount(detailPath, role)
-      await screen.findByRole('heading', { name: /Sin permisos|Servicio/ })
-      expect(
-        screen.queryByRole('button', { name: 'MARCAR COMO ENTREGADO' }),
-      ).toBeNull()
-      expect(providerDispatches.deliver).not.toHaveBeenCalled()
-    },
   )
 })
 
@@ -707,49 +437,6 @@ describe('status formatters and already-delivered handling', () => {
       expect(error.message).not.toMatch(/internal detail/)
     }
   })
-  it('ends the claim dialog when the service is already delivered', async () => {
-    vi.mocked(providerDispatches.get).mockResolvedValue(
-      owned({
-        access: 'OFFER',
-        status: 'OPEN',
-        claimedByMe: false,
-        claimedAt: null,
-        myCandidate: {
-          status: 'OFFERED',
-          offeredAt: stamp,
-          claimedAt: null,
-          releasedAt: null,
-          releaseReason: null,
-        },
-        expiresAt: new Date(Date.now() + 5 * 60_000).toISOString(),
-      }),
-    )
-    vi.mocked(providerDispatches.claim).mockRejectedValue(
-      normalizeError(409, {
-        code: 'DISPATCH_DELIVERED',
-        message: 'Dispatch was already delivered and is closed',
-      }),
-    )
-    mount(detailPath)
-    const user = userEvent.setup()
-    await user.click(
-      await screen.findByRole('button', { name: 'TOMAR SERVICIO' }),
-    )
-    await user.click(
-      dialog().getByRole('button', { name: 'Confirmar y tomar' }),
-    )
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Este servicio ya fue entregado.',
-    )
-  })
-  it('keeps the UI hints honest about what can be delivered', () => {
-    expect(canDeliver(owned(), assignment())).toBe(true)
-    expect(canDeliver(owned(), null)).toBe(false)
-    expect(canDeliver(delivered, assignment())).toBe(false)
-    expect(canDeliver(owned({ access: 'OFFER' }), assignment())).toBe(false)
-    // A delivered service is still mine: its detail and history stay reachable.
-    expect(isClaimOwner(delivered)).toBe(true)
-  })
 })
 
 it.each([
@@ -763,30 +450,10 @@ it.each([
 ])(
   'incomplete or detailed projection cannot authorize legacy close: %j',
   (patch) => {
-    expect(legacyProjection({ ...owned(), ...patch })).toBe(false)
+    expect(legacyProjection(driverDispatch())).toBe(true)
+    expect(legacyProjection({ ...driverDispatch(), ...patch })).toBe(false)
   },
 )
-it('provider loading and failed detail never offer legacy completion', async () => {
-  let fail!: (e: Error) => void
-  vi.mocked(providerDispatches.get).mockImplementation(
-    () =>
-      new Promise((_, reject) => {
-        fail = reject
-      }),
-  )
-  mount(detailPath)
-  await waitFor(() => expect(providerDispatches.get).toHaveBeenCalled())
-  expect(
-    screen.queryByRole('button', { name: 'MARCAR COMO ENTREGADO' }),
-  ).toBeNull()
-  fail(new Error('Synthetic read failure'))
-  await waitFor(() =>
-    expect(
-      screen.queryByRole('button', { name: 'MARCAR COMO ENTREGADO' }),
-    ).toBeNull(),
-  )
-  expect(providerDispatches.deliver).not.toHaveBeenCalled()
-})
 it('driver mismatched assignment cannot enable legacy completion', async () => {
   vi.mocked(driverPortal.get).mockResolvedValue(
     driverDispatch({
@@ -801,22 +468,6 @@ it('driver mismatched assignment cannot enable legacy completion', async () => {
   expect(driverPortal.deliver).not.toHaveBeenCalled()
 })
 
-it.each(['LEGACY', 'DETAILED', null, undefined] as const)(
-  'provider explicit mode %s governs legacy close',
-  async (trackingMode) => {
-    vi.spyOn(executionApi, 'detail').mockResolvedValue(detailFixture)
-    vi.mocked(providerDispatches.get).mockResolvedValue(owned({ trackingMode }))
-    mount(detailPath)
-    await screen.findByText('MDR-000900')
-    await waitFor(() => expect(deliveryAssignments.history).toHaveBeenCalled())
-    if (trackingMode === 'LEGACY') expect(await deliverButton()).toBeEnabled()
-    else
-      expect(
-        screen.queryByRole('button', { name: 'MARCAR COMO ENTREGADO' }),
-      ).toBeNull()
-    expect(providerDispatches.deliver).not.toHaveBeenCalled()
-  },
-)
 it.each(['LEGACY', 'DETAILED', null, undefined] as const)(
   'independent explicit mode %s governs legacy close',
   async (trackingMode) => {

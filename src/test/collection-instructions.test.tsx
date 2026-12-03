@@ -4,13 +4,9 @@ import { QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { CollectionInstructionsBlock } from '../collection-instructions/CollectionInstructionsBlock'
 import { isSupportedCollection } from '../collection-instructions/validation'
 import type { CollectionInstructions } from '../collection-instructions/types'
-import { MoneyBlock } from '../dispatch/components'
 import { PaymentBlock } from '../driver-portal/pages'
-import { PaymentContextBlock } from '../delivery-assignments/components'
 import { queryClient } from '../services/query'
-import { dispatchKeys, refreshProviderDispatches } from '../dispatch/queries'
 import { driverKeys, refreshDriverPortal } from '../driver-portal/queries'
-import { refreshAfterAssignment } from '../delivery-assignments/queries'
 import type { ReactNode } from 'react'
 
 const current: CollectionInstructions = {
@@ -30,20 +26,6 @@ const payment = {
   goodsPaymentMode: 'COURIER_ADVANCE' as const,
   driverAdvancesGoods: true,
   driverAdvanceAmount: { amount: '800.00', currency: 'MXN' },
-}
-const service = {
-  deliveryFee: payment.deliveryFee,
-  route: { distanceMeters: 1, durationSeconds: 1 },
-  pickup: { address: 'Origen', latitude: 0, longitude: 0 },
-  dropoff: { address: 'Destino', latitude: 0, longitude: 0 },
-  packages: [],
-  goods: {
-    paymentMode: 'COURIER_ADVANCE' as const,
-    value: '800.00',
-    currency: 'MXN',
-    driverAdvancesGoods: true,
-    driverAdvanceAmount: '800.00',
-  },
 }
 const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
@@ -109,20 +91,13 @@ describe('V1.13-D presentation', () => {
     })
     expect(view.container).toBeEmptyDOMElement()
   })
-  it.each(['provider', 'independent', 'assignment'] as const)(
+  // The owner's service and assignment views were retired with the owner dispatch.
+  it.each(['independent'] as const)(
     'uses the projection on %s and preserves legacy when absent',
-    (surface) => {
-      const block = (value?: CollectionInstructions) =>
-        surface === 'provider' ? (
-          <MoneyBlock service={service} collectionInstructions={value} />
-        ) : surface === 'independent' ? (
-          <PaymentBlock payment={payment} collectionInstructions={value} />
-        ) : (
-          <PaymentContextBlock
-            payment={payment}
-            collectionInstructions={value}
-          />
-        )
+    () => {
+      const block = (value?: CollectionInstructions) => (
+        <PaymentBlock payment={payment} collectionInstructions={value} />
+      )
       const view = render(block(current), { wrapper })
       expect(
         screen.getByText(/Cobra únicamente el envío: 25.10 MXN/),
@@ -136,61 +111,34 @@ describe('V1.13-D presentation', () => {
 })
 
 describe('operational cache refresh', () => {
-  it.each([
-    'claim',
-    'take',
-    'release',
-    'cancel',
-    'reassign',
-    'deliver',
-  ] as const)(
-    '%s replaces the previous projection through existing refetch',
-    async (operation) => {
-      const isDriver = operation === 'take'
-      const key = isDriver
-        ? driverKeys.me
-        : dispatchKeys.providerDetail('provider', 'dispatch')
-      let next: { collectionInstructions?: CollectionInstructions } = {
-        collectionInstructions: {
-          ...current,
-          applicability:
-            operation === 'claim' || isDriver ? 'OFFER' : 'CURRENT',
-        },
-      }
-      function Surface() {
-        const query = useQuery({ queryKey: key, queryFn: async () => next })
-        return (
-          <CollectionInstructionsBlock
-            value={query.data?.collectionInstructions}
-          />
-        )
-      }
-      render(<Surface />, { wrapper })
-      await screen.findByText(/25.10 MXN/)
-      next =
-        operation === 'release'
-          ? {}
-          : {
-              collectionInstructions: {
-                ...current,
-                applicability:
-                  operation === 'cancel' || operation === 'deliver'
-                    ? 'HISTORICAL'
-                    : 'CURRENT',
-                deliveryFee: { amount: '31.20', currency: 'MXN' },
-              },
-            }
-      await act(async () => {
-        if (isDriver) await refreshDriverPortal()
-        else if (operation === 'claim' || operation === 'release')
-          await refreshProviderDispatches('provider')
-        else await refreshAfterAssignment('provider', 'dispatch')
+  it('take replaces the previous projection through existing refetch', async () => {
+    let next: { collectionInstructions?: CollectionInstructions } = {
+      collectionInstructions: { ...current, applicability: 'OFFER' },
+    }
+    function Surface() {
+      const query = useQuery({
+        queryKey: driverKeys.me,
+        queryFn: async () => next,
       })
-      await waitFor(() => expect(screen.queryByText(/25.10 MXN/)).toBeNull())
-      if (operation !== 'release')
-        expect(screen.getByText(/31.20 MXN/)).toBeInTheDocument()
-      if (['release', 'cancel', 'deliver'].includes(operation))
-        expect(screen.queryByText(/Cobra únicamente/)).toBeNull()
-    },
-  )
+      return (
+        <CollectionInstructionsBlock
+          value={query.data?.collectionInstructions}
+        />
+      )
+    }
+    render(<Surface />, { wrapper })
+    await screen.findByText(/25.10 MXN/)
+    next = {
+      collectionInstructions: {
+        ...current,
+        applicability: 'CURRENT',
+        deliveryFee: { amount: '31.20', currency: 'MXN' },
+      },
+    }
+    await act(async () => {
+      await refreshDriverPortal()
+    })
+    await waitFor(() => expect(screen.queryByText(/25.10 MXN/)).toBeNull())
+    expect(screen.getByText(/31.20 MXN/)).toBeInTheDocument()
+  })
 })
