@@ -4,7 +4,6 @@ import type { Page } from '../types/api'
 import type {
   Scope,
   DriverAttempt,
-  ProviderAdvanceAttempt,
   ResolutionAttempt,
   ExecutionDetail,
   Incident,
@@ -12,25 +11,8 @@ import type {
   Candidate,
 } from './types'
 export const executionPath = (scope: Scope, suffix: string) =>
-  `/${scope.surface}/dispatches/${encodeURIComponent(scope.dispatchId)}/${suffix}${scope.surface === 'provider' ? `?providerId=${encodeURIComponent(scope.providerId ?? '')}` : ''}`
+  `/${scope.surface}/dispatches/${encodeURIComponent(scope.dispatchId)}/${suffix}`
 export const executionApi = {
-  providerAttempt: (
-    dispatchId: string,
-    providerId: string | undefined,
-    key: string,
-    close = false,
-  ) =>
-    apiOnce<ProviderAdvanceAttempt>(
-      '/provider/dispatches/' +
-        encodeURIComponent(dispatchId) +
-        '/execution-attempt' +
-        (close ? '/close' : '') +
-        (providerId ? '?providerId=' + encodeURIComponent(providerId) : ''),
-      close ? 'POST' : 'GET',
-      undefined,
-      undefined,
-      { 'Idempotency-Key': key },
-    ),
   driverAttempt: (
     dispatchId: string,
     assignmentId: string,
@@ -52,7 +34,7 @@ export const executionApi = {
   detail: (scope: Scope, page: number, signal?: AbortSignal) =>
     api<ExecutionDetail>(
       executionPath(scope, 'execution') +
-        (scope.surface === 'provider' ? '&' : '?') +
+        '?' +
         queryString({ page, pageSize: 20 }),
       'GET',
       undefined,

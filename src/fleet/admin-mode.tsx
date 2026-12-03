@@ -11,34 +11,22 @@ import type { OperationMode } from './types'
 
 const names = modeNames
 const badges: Record<OperationMode, string> = {
-  ADMIN_DISPATCH: 'OPEN',
-  DRAINING: 'PENDING',
   DRIVER_TAKE: 'ACTIVE',
   PAUSED: 'SUSPENDED',
 }
 const now: Record<OperationMode, string> = {
-  ADMIN_DISPATCH:
-    'El dueño reclama los servicios y los asigna a sus conductores desde la web. Los conductores no reciben ofertas en la app y no se pueden iniciar bajas ni salidas.',
-  DRAINING:
-    'El dueño ya no reclama servicios nuevos, pero termina los que tiene asignados. Es el paso previo a la toma directa.',
   DRIVER_TAKE:
     'Cada conductor se conecta, recibe ofertas y toma servicios en la app con la unidad que le asignó su flotilla. Los créditos salen de la cuenta de la flotilla. El dueño puede dar de baja conductores y un conductor puede pedir su salida.',
   PAUSED:
     'Nadie de la flotilla toma servicios nuevos. Quien tenga uno en curso puede terminarlo o liberarlo.',
 }
 const effect: Record<OperationMode, string> = {
-  ADMIN_DISPATCH:
-    'El dueño volverá a reclamar y asignar servicios desde la web y los conductores dejarán de recibir ofertas en la app.',
-  DRAINING:
-    'El dueño dejará de reclamar servicios nuevos y sólo terminará los que ya tiene asignados. Los conductores todavía no toman por su cuenta.',
   DRIVER_TAKE:
     'Los conductores de esta flotilla podrán conectarse y tomar servicios por su cuenta, con cargo a los créditos de la flotilla. También se habilitan la baja de conductores por el dueño y la salida voluntaria del conductor, que no se pueden deshacer.',
   PAUSED:
     'Los conductores de esta flotilla dejarán de recibir y tomar servicios nuevos. Los servicios en curso se pueden terminar o liberar.',
 }
 const actions: Record<OperationMode, string> = {
-  ADMIN_DISPATCH: 'Volver a despacho del dueño',
-  DRAINING: 'Pasar a transición',
   DRIVER_TAKE: 'Activar toma directa',
   PAUSED: 'Pausar la flotilla',
 }
@@ -66,7 +54,7 @@ export function FleetOperationModePanel({
   const data = query.data
   const known = data && data.operationMode in names
   const busy =
-    data &&
+    data?.operationMode === 'PAUSED' &&
     data.inProgress.claimedDispatches +
       data.inProgress.activeAssignments +
       data.inProgress.openIncidents >
@@ -74,7 +62,7 @@ export function FleetOperationModePanel({
   return (
     <Panel
       title="Modo de operación de la flotilla"
-      description="Decide si los servicios los toma el dueño o cada conductor desde la app. Se cambia flotilla por flotilla."
+      description="Decide si los conductores de la flotilla toman servicios desde la app o si la flotilla queda en pausa. Se cambia flotilla por flotilla."
       actions={
         <button
           className="button secondary small"
@@ -112,7 +100,7 @@ export function FleetOperationModePanel({
                     ? date(data.updatedAt)
                     : 'Nunca se ha cambiado',
                 ],
-                ['Servicios reclamados', data.inProgress.claimedDispatches],
+                ['Servicios en curso', data.inProgress.claimedDispatches],
                 ['Asignaciones activas', data.inProgress.activeAssignments],
                 ['Incidencias abiertas', data.inProgress.openIncidents],
               ]}
@@ -120,8 +108,8 @@ export function FleetOperationModePanel({
             <p>{now[data.operationMode]}</p>
             {busy && (
               <Notice tone="warning">
-                Hay trabajo en curso. El servidor no permite activar la toma
-                directa ni volver al despacho del dueño hasta que termine.
+                Hay trabajo en curso. El servidor no permite reactivar la
+                flotilla hasta que termine.
               </Notice>
             )}
             <div className="row-actions">

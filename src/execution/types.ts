@@ -51,9 +51,8 @@ export interface ExecutionDetail {
   events: Page<ExecutionEvent>
 }
 export interface Scope {
-  surface: 'provider' | 'driver' | 'admin'
+  surface: 'driver' | 'admin'
   dispatchId: string
-  providerId?: string
 }
 export interface Command {
   assignmentId: string
@@ -156,10 +155,4 @@ export interface DriverAttempt {
   canStartNewAttempt: boolean
   code?: 'DELIVERY_CODE_MISMATCH' | 'DELIVERY_CODE_ATTEMPTS_BLOCKED'
   retryAfter?: number
-}
-
-export interface ProviderAdvanceAttempt {
-  state: 'APPLIED' | 'PENDING_OR_UNKNOWN' | 'CLOSED_NO_EFFECTS'
-  appliedRevision: number | null
-  canStartNewAttempt: false
 }

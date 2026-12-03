@@ -8,10 +8,10 @@ import type { AdminOperationMode } from '../fleet/types'
 
 const provider = '11111111-1111-4111-8111-111111111111'
 const state = (over: Partial<AdminOperationMode> = {}): AdminOperationMode => ({
-  operationMode: 'DRAINING',
+  operationMode: 'PAUSED',
   revision: '9007199254740993',
   updatedAt: '2026-12-01T18:00:00.000Z',
-  allowedModes: ['DRIVER_TAKE', 'ADMIN_DISPATCH'],
+  allowedModes: ['DRIVER_TAKE'],
   inProgress: { claimedDispatches: 0, activeAssignments: 0, openIncidents: 0 },
   ...over,
 })
@@ -45,16 +45,15 @@ it('shows the mode and only the transitions the server allows', async () => {
     .spyOn(globalThis, 'fetch')
     .mockImplementation(async () => json(state()))
   mount()
-  await screen.findByText('En transición (sin tomas nuevas del dueño)')
+  await screen.findByText('En pausa')
   expect(String(fetch.mock.calls[0][0])).toContain(
     `/admin/providers/${provider}/fleet-operation-mode`,
   )
   expect(
     screen.getByRole('button', { name: 'Activar toma directa' }),
   ).toBeInTheDocument()
-  expect(
-    screen.getByRole('button', { name: 'Volver a despacho del dueño' }),
-  ).toBeInTheDocument()
+  // The owner dispatch was retired: nothing offers to go back to it.
+  expect(screen.queryByText(/despacho del dueño/)).not.toBeInTheDocument()
   expect(
     screen.queryByRole('button', { name: 'Pausar la flotilla' }),
   ).not.toBeInTheDocument()
@@ -131,9 +130,31 @@ it('explains a refusal for work in progress and reloads the state', async () => 
       (button) => button.textContent === 'Activar toma directa',
     )!,
   )
-  await screen.findByText(/servicios reclamados, asignaciones activas/)
+  await screen.findByText(/servicios en curso, asignaciones activas/)
   expect(calls(fetch, 'PUT')).toHaveLength(1)
   await waitFor(() => expect(calls(fetch, 'GET').length).toBeGreaterThan(1))
+})
+
+it('pausing a fleet with work in progress is allowed and shows no reactivation notice', async () => {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+    json(
+      state({
+        operationMode: 'DRIVER_TAKE',
+        allowedModes: ['PAUSED'],
+        inProgress: {
+          claimedDispatches: 2,
+          activeAssignments: 2,
+          openIncidents: 1,
+        },
+      }),
+    ),
+  )
+  mount()
+  await screen.findByText('Los conductores toman por su cuenta')
+  expect(
+    screen.getByRole('button', { name: 'Pausar la flotilla' }),
+  ).toBeEnabled()
+  expect(screen.queryByText(/Hay trabajo en curso/)).not.toBeInTheDocument()
 })
 
 it('offers nothing for an unknown mode and stays out of the way of other roles', async () => {

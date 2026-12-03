@@ -157,7 +157,6 @@ beforeEach(() => {
   queryClient.clear()
   vi.resetAllMocks()
   vi.mocked(fleet.context).mockResolvedValue(fleetContext())
-  vi.mocked(fleet.spending).mockResolvedValue({ enabled: false, revision: '0' })
   vi.mocked(providers.list).mockResolvedValue(page([provider]))
   vi.mocked(providers.get).mockResolvedValue(provider)
   const profile = {

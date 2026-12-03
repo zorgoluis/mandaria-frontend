@@ -87,11 +87,7 @@ describe('HTTP and human session', () => {
       }
       const key = '22222222-2222-4222-8222-222222222222'
       const path = executionPath(
-        {
-          surface: 'provider',
-          dispatchId: 'dispatch',
-          providerId: 'provider-B',
-        },
+        { surface: 'driver', dispatchId: 'dispatch' },
         'execution-events',
       )
       const result = executionApi.command(path, body, key)
@@ -99,7 +95,7 @@ describe('HTTP and human session', () => {
       else await expect(result).rejects.toMatchObject({ status })
       expect(fetcher).toHaveBeenCalledOnce()
       expect(fetcher.mock.calls[0][0]).toBe(
-        'http://localhost:3000/api/v1/provider/dispatches/dispatch/execution-events?providerId=provider-B',
+        'http://localhost:3000/api/v1/driver/dispatches/dispatch/execution-events',
       )
       expect(fetcher.mock.calls[0][1]).toMatchObject({
         method: 'POST',
@@ -326,14 +322,12 @@ describe('HTTP and human session', () => {
 })
 
 it('partial HTTP 200 JSON rejects instead of reporting an applied command', async () => {
-  const fetcher = vi
-    .spyOn(globalThis, 'fetch')
-    .mockResolvedValue(
-      new Response('{', {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      }),
-    )
+  const fetcher = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+    new Response('{', {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    }),
+  )
   const { apiOnce } = await import('../services/api')
   await expect(
     apiOnce('/customer/delivery-prequotes', 'POST', {}, undefined, {

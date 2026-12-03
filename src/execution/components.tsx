@@ -1,7 +1,4 @@
 import { confirmationLabel } from './delivery-confirmation'
-import { useFleetPermission } from '../fleet/permissions'
-import { HistoricalAdvanceRecovery } from './historical-recovery'
-import { useHistoricalMarkers } from './historical-store'
 import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -21,7 +18,6 @@ import { date, labels } from '../utils/format'
 import { executionApi, executionPath } from './service'
 import {
   refreshExecution,
-  preserveHistoricalCommand,
   retiredWebCommand,
   inspectRetiredCommand,
   reconcileCommand,
@@ -43,15 +39,7 @@ export function ExecutionRecovery() {
     }
   }, [user])
   const { items, message, messageActor } = usePendingCommands()
-  const historical = useHistoricalMarkers()
-  useEffect(() => {
-    items.forEach(preserveHistoricalCommand)
-  }, [items])
-  const own = items.filter(
-    (c) =>
-      c.actor === user?.id &&
-      !historical.markers.some((m) => m.key === c.key && m.actor === c.actor),
-  )
+  const own = items.filter((c) => c.actor === user?.id)
   const durable = useResolutionMarkers()
   const [closing, setClosing] = useState<{ key: string; actor: string } | null>(
     null,
@@ -59,7 +47,6 @@ export function ExecutionRecovery() {
   const [reading, setReading] = useState<string | null>(null)
   return (
     <>
-      <HistoricalAdvanceRecovery />
       {user?.role === 'SUPER_ADMIN' && durable.unavailable && (
         <p role="alert" className="warning notice">
           Pendiente de reconciliación: no se puede leer el registro local. Las
@@ -299,11 +286,9 @@ export function ExecutionPanel({
   operationalAssignmentId?: string | null
   undelivered?: boolean
 }) {
-  const mutateAllowed = useFleetPermission('canMutateIncidents')
   const { user } = useAuth()
   const [page, setPage] = useState(1)
   const [dialog, setDialog] = useState<'report' | null>(null)
-  const history = useHistoricalMarkers()
   const { items } = usePendingCommands()
   const query = useQuery({
     queryKey: ['execution', scope, page],
@@ -339,15 +324,8 @@ export function ExecutionPanel({
       </p>
     )
   const actorAllowed =
-    scope.surface === 'admin'
-      ? user?.role === 'SUPER_ADMIN'
-      : scope.surface === 'provider'
-        ? user?.role === 'PROVIDER_ADMIN' && !!scope.providerId && mutateAllowed
-        : false
+    scope.surface === 'admin' ? user?.role === 'SUPER_ADMIN' : false
   const blocked =
-    (scope.surface === 'provider' &&
-      (history.unavailable ||
-        history.markers.some((m) => m.dispatchId === scope.dispatchId))) ||
     query.isFetching ||
     items.some((c) => c.actor === user?.id && c.dispatchId === scope.dispatchId)
   const assignmentConfirmed =

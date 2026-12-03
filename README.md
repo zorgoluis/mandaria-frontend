@@ -1,3 +1,7 @@
+## 2026-12-03 — Retiro del despacho del dueño
+
+Rama `feat/retire-owner-dispatch`, sin fusionar ni desplegar; acompaña al backend del mismo nombre (contrato de flotilla 2.0.0). El dueño (PROVIDER_ADMIN) ya no toma, asigna, reasigna, libera ni entrega servicios: se quitaron «Servicios» (`/services`, ahora 404 de la web), el panel de asignación, el interruptor de gasto por conductor y la recuperación de avances del dueño. Conserva «Envíos de mi flotilla», Repartidores, Vehículos, Salidas, Créditos y Analítico. El modo de la flotilla solo puede ser «Los conductores toman por su cuenta» (`DRIVER_TAKE`) o «En pausa» (`PAUSED`); SUPER_ADMIN lo cambia en la ficha del proveedor. Un marcador de avance pendiente del dueño guardado por una versión anterior (`mandaria.provider-advance-pending.v1:*`) se ignora.
+
 ## 2026-11-27 — Versión 1.13.0 en QA
 
 Incremento menor desde 1.12.2 por los reportes administrativos integrados en QA: consultas de hasta un año, viajes y liberaciones/cancelaciones, puntos e importes, actividad/conexiones de conductores y exportación CSV. Entrega coordinada: backend 1.16.0 y Web 1.13.0. Requiere aplicar la migración backend 20261127000100_admin_reports y desplegar ambos servicios; el número de versión no acredita activación operativa. Las notas inferiores conservan el estado histórico de cada etapa.
@@ -656,7 +660,7 @@ Se usan formularios HTML nativos con validaciones y `ActionForm`; no se agrega l
 | /invitations                                           | SUPER_ADMIN; invitaciones, reenviar y revocar            |
 | /admin/partner-applications, …/:reference              | SUPER_ADMIN; solicitudes de socio de la landing          |
 | /activate-account                                      | Público; activación de cuenta invitada                   |
-| /services, /services/:id                               | PROVIDER_ADMIN; servicios ofrecidos, tomar y liberar     |
+| /fleet-services                                        | PROVIDER_ADMIN; envíos de su flotilla, sólo lectura      |
 | /dispatches, /dispatches/:id                           | SUPER_ADMIN; auditoría de despachos, sólo lectura        |
 | /settings                                              | SUPER_ADMIN, información del entorno de trabajo          |
 | /provider/profile                                      | PROVIDER_ADMIN; asociaciones y cobertura, sólo lectura   |

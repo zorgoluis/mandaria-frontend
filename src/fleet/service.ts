@@ -7,8 +7,6 @@ import type {
   FleetPage,
   OperationContext,
   OperationModeCommand,
-  Spending,
-  SpendingCommand,
 } from './types'
 
 const path = (route: string, providerId: string) =>
@@ -17,7 +15,7 @@ const modePath = (providerId: string) =>
   `/admin/providers/${encodeURIComponent(providerId)}/fleet-operation-mode`
 const modeErrors: Record<string, string> = {
   DRIVER_BUSY:
-    'La flotilla tiene servicios reclamados, asignaciones activas o incidencias abiertas. Espera a que terminen antes de cambiar a este modo.',
+    'La flotilla todavía tiene servicios en curso, asignaciones activas o incidencias abiertas. Espera a que terminen antes de reactivarla.',
   PROVIDER_MODE_CHANGED:
     'Ese cambio de modo ya no está permitido desde el modo actual. Actualiza y revisa las opciones.',
   REVISION_CONFLICT:
@@ -53,25 +51,6 @@ export const fleet = {
       'GET',
       undefined,
       signal,
-    ),
-  spending: (providerId: string, driverId: string, signal?: AbortSignal) =>
-    api<Spending>(
-      path(
-        `drivers/${encodeURIComponent(driverId)}/fleet-spending`,
-        providerId,
-      ),
-      'GET',
-      undefined,
-      signal,
-    ),
-  setSpending: (providerId: string, driverId: string, body: SpendingCommand) =>
-    api<Spending>(
-      path(
-        `drivers/${encodeURIComponent(driverId)}/fleet-spending`,
-        providerId,
-      ),
-      'PUT',
-      body,
     ),
   services: (
     providerId: string,

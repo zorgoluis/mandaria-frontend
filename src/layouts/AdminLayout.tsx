@@ -181,7 +181,6 @@ export function AdminLayout() {
               label: 'Asistencia y conciliación',
               icon: BadgeCheck,
             },
-            { to: '/services', label: 'Servicios', icon: Send },
             {
               to: '/fleet-services',
               label: 'Envíos de mi flotilla',

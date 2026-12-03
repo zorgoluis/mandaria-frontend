@@ -2,17 +2,15 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { fleetPage } from './fleet-fixture'
 beforeEach(() => vi.resetModules())
 it('translates the real shared-parser cursor error without retrying or changing its code', async () => {
-  const fetch = vi
-    .spyOn(globalThis, 'fetch')
-    .mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          code: 'ECONOMIC_CONTEXT_CHANGED',
-          message: 'ECONOMIC_CONTEXT_CHANGED',
-        }),
-        { status: 409 },
-      ),
-    )
+  const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        code: 'ECONOMIC_CONTEXT_CHANGED',
+        message: 'ECONOMIC_CONTEXT_CHANGED',
+      }),
+      { status: 409 },
+    ),
+  )
   const { fleet } = await import('../fleet/service')
   await expect(fleet.services('provider', {}, 'invalid')).rejects.toMatchObject(
     {
@@ -58,33 +56,22 @@ it('list and detail use the provider envelope and an exact filter allowlist', as
     '/provider/fleet-services/dispatch%2Fid?providerId=provider',
   )
 })
-it('spending and context never use driver/admin authority, and PUT preserves the body', async () => {
-  const fetch = vi
-    .spyOn(globalThis, 'fetch')
-    .mockImplementation(
-      async () =>
-        new Response(JSON.stringify({ enabled: false, revision: '9' })),
-    )
+it('the owner context never uses driver/admin authority and there is no spending route', async () => {
+  const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(
+    async () =>
+      new Response(
+        JSON.stringify({
+          operationMode: 'DRIVER_TAKE',
+          revision: '9',
+          capabilities: { canManageResources: true, canObserveServices: true },
+        }),
+      ),
+  )
   const { fleet } = await import('../fleet/service')
   await fleet.context('provider')
-  await fleet.spending('provider', 'driver')
-  const command = {
-    requestId: '11111111-1111-4111-8111-111111111111',
-    expectedRevision: '9',
-    enabled: true,
-  }
-  await fleet.setSpending('provider', 'driver', command)
-  await fleet.setSpending('provider', 'driver', command)
   expect(fetch.mock.calls.map((c) => new URL(String(c[0])).pathname)).toEqual([
     '/api/v1/provider/fleet-operation-context',
-    '/api/v1/provider/drivers/driver/fleet-spending',
-    '/api/v1/provider/drivers/driver/fleet-spending',
-    '/api/v1/provider/drivers/driver/fleet-spending',
   ])
-  expect(fetch.mock.calls[2][1]).toMatchObject({
-    method: 'PUT',
-    body: JSON.stringify(command),
-    cache: 'no-store',
-  })
-  expect(fetch.mock.calls[3][1]?.body).toBe(fetch.mock.calls[2][1]?.body)
+  expect(Object.keys(fleet)).not.toContain('spending')
+  expect(Object.keys(fleet)).not.toContain('setSpending')
 })
