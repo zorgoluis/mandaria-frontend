@@ -1,6 +1,6 @@
 ## Estado actual — 2026-12-03: corrección de tres hallazgos de la fase 5 en la web del dueño
 
-Solicitud del propietario: «Sí, corrígelos» (hallazgos de la fase 5 de flotilla). Rama `docs/fleet-phase5-journey` desde `QA`, sin commit. Versión del paquete sin cambio (1.13.0).
+Solicitud del propietario: «Sí, corrígelos» (hallazgos de la fase 5 de flotilla). Rama `docs/fleet-phase5-journey` desde `QA`: commit aee8973, subido; PR 56 hacia `QA` (https://github.com/zorgoluis/mandaria-frontend/pull/56), abierto sin fusionar. Versión del paquete sin cambio (1.13.0).
 
 Cambios:
 - Franja del proveedor (`src/fleet/gate.tsx`): ahora dice «Modo de operación: El dueño toma y asigna · Consultado: <fecha>». Ya no muestra el valor técnico del modo ni la revisión, y «Última actualización» pasó a «Consultado» porque la hora es la de la consulta. Los nombres de los modos se comparten con el panel de SUPER_ADMIN (`src/fleet/mode-names.ts`).
