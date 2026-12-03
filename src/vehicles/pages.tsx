@@ -344,7 +344,10 @@ function VehicleContent({
   item: Vehicle
 }) {
   const [status, setStatus] = useState<VehicleStatus | null>(null)
+  const [removal, setRemoval] = useState<'deactivate' | 'activate' | null>(null)
   const notify = useFeedback()
+  // The removal routes belong to the owner; an administrator keeps the status selector.
+  const owner = scope.role === 'PROVIDER_ADMIN'
   return (
     <>
       <PageTitle
@@ -378,6 +381,26 @@ function VehicleContent({
             ],
           ]}
         />
+        {owner && item.status === 'ACTIVE' && (
+          <p>
+            <button
+              className="button secondary destructive"
+              onClick={() => setRemoval('deactivate')}
+            >
+              Dar de baja la unidad
+            </button>
+          </p>
+        )}
+        {owner && item.status === 'INACTIVE' && (
+          <p>
+            <button
+              className="button secondary"
+              onClick={() => setRemoval('activate')}
+            >
+              Reactivar la unidad
+            </button>
+          </p>
+        )}
         <Field label="Cambiar estado">
           <select
             value=""
@@ -401,6 +424,31 @@ function VehicleContent({
         </ActionForm>
       </section>
       <AssignmentHistory scope={scope} kind="vehicles" id={item.id} />
+      {removal && (
+        <Confirm
+          title={
+            removal === 'deactivate'
+              ? 'Dar de baja la unidad'
+              : 'Reactivar la unidad'
+          }
+          description={
+            removal === 'deactivate'
+              ? 'La unidad quedará inactiva y se terminará su emparejamiento: su conductor no podrá tomar servicios hasta que le asignes otra unidad. El historial y los documentos se conservan. No se puede dar de baja mientras ejecuta un servicio.'
+              : 'La unidad volverá a estar activa. El emparejamiento anterior no se restaura: asígnala de nuevo a un conductor desde su ficha.'
+          }
+          label={removal === 'deactivate' ? 'Dar de baja' : 'Reactivar'}
+          onClose={() => setRemoval(null)}
+          onConfirm={async () => {
+            await vehicles[removal](scope, item.id)
+            await invalidateLogistics(scope)
+            notify(
+              removal === 'deactivate'
+                ? 'Unidad dada de baja.'
+                : 'Unidad reactivada. Asígnala a un conductor para que opere.',
+            )
+          }}
+        />
+      )}
       {status && (
         <Confirm
           title="Cambiar estado del vehículo"
