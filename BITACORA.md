@@ -1,6 +1,6 @@
 ## Estado actual — 2026-12-02: modo de operación de la flotilla en la ficha del proveedor (SUPER_ADMIN), en PR hacia QA
 
-Solicitud: pantalla de administración general para cambiar el modo de operación de una flotilla (contrato de flotilla 2.0.0 del backend). Sin ella no se podía pasar una flotilla a `DRIVER_TAKE` desde la web. Rama `feat/admin-fleet-operation-mode` desde `QA`: commit fab76b9, subido; PR 55 hacia `QA` (https://github.com/zorgoluis/mandaria-frontend/pull/55), abierto sin fusionar. No incluye el PR 54 (`feat/fleet-owner-web`), que sigue abierto; ambas ramas agregan su entrada al inicio de esta bitácora y de `VERIFICATION.md`, así que la segunda en fusionarse tendrá un conflicto trivial en esos dos archivos.
+Solicitud: pantalla de administración general para cambiar el modo de operación de una flotilla (contrato de flotilla 2.0.0 del backend). Sin ella no se podía pasar una flotilla a `DRIVER_TAKE` desde la web. Rama `feat/admin-fleet-operation-mode` desde `QA`: commit fab76b9, subido; PR 55 hacia `QA` (https://github.com/zorgoluis/mandaria-frontend/pull/55), abierto sin fusionar. La rama incorpora `QA` con el PR 54 (`feat/fleet-owner-web`) ya fusionado; el conflicto en esta bitácora y en `VERIFICATION.md` se resolvió conservando ambas entradas.
 
 Cambios:
 - Panel «Modo de operación de la flotilla» (`src/fleet/admin-mode.tsx`) en la ficha del proveedor (`/providers/:id`), sólo para proveedores `FLEET` y sólo para SUPER_ADMIN. Muestra el modo actual, el último cambio y el trabajo en curso (servicios reclamados, asignaciones activas, incidencias abiertas), y un botón por cada transición que el servidor declara en `allowedModes`. No calcula transiciones por su cuenta.
@@ -12,6 +12,26 @@ Cambios:
 Verificaciones NUEVAS: lint, `typecheck:test` y build PASS; suite completa 2011/2011. No se revisó en navegador a 1440/820/390 ni contra un backend real.
 
 Pendientes: revisión visual; fusionar primero el PR 74 del backend.
+
+## Estado actual — 2026-12-02: gestión del dueño de flotilla (contrato de flotilla 2.0.0, fase 4)
+
+Solicitud: «arranca la fase 4» del contrato `FLEET-UNIFIED-DRIVER-CONTRACT.md` del backend (baja, zonas heredadas en solo lectura, analítico; retirar «tomar y asignar» del dueño). Rama `feat/fleet-owner-web` desde `QA` (`917c5f8`), sin commit. Versión sin cambios (1.13.0).
+
+Cambios:
+- **Analítico del dueño**, pantalla nueva `/provider/analytics` («Analítico» en el menú del dueño): periodo, totales de la flotilla, tabla por conductor con «Ver viajes» y tabla por unidad. Consume `GET /provider/analytics/summary`, `/drivers`, `/drivers/:driverId/deliveries` y `/vehicles` (backend 1.19.0). Solo PROVIDER_ADMIN; un SUPER_ADMIN ve un aviso y no se llama a la API.
+- **Baja y reactivación de unidad** en la ficha del vehículo, solo para el dueño: «Dar de baja la unidad» (unidad activa) y «Reactivar la unidad» (unidad inactiva), con confirmación que explica el fin del emparejamiento. Usa `POST /provider/vehicles/:vehicleId/deactivate` y `/activate`. El selector «Cambiar estado» se conserva.
+- **Menú del dueño**: vuelven «Repartidores», «Vehículos», «Salidas de flotilla» y «Envíos de mi flotilla». Estaban ocultos para todos los roles desde la decisión de operar solo independientes (entrada de octubre, «Flotilla/salida/invitaciones se ocultan de navegación»). Para SUPER_ADMIN el menú no cambia; «Asistencia y conciliación» sigue oculta.
+- **Baja de conductor**: ya existía (`/fleet-exits`, «Consultar afiliación y salida de flotilla» en la ficha del repartidor). Solo cambian los textos de `FEATURE_DISABLED` y `FLEET_EXIT_DISABLED`: el backend ahora la permite únicamente con la flotilla en toma directa.
+
+Sin cambios porque ya se cumplían: las zonas del dueño son de solo lectura (`MyCoverage` en «Mi proveedor»); «tomar y asignar» ya se deshabilita cuando la flotilla está en `DRIVER_TAKE` o `PAUSED` (`fleet/permissions.ts`) y «Servicios» muestra entonces solo el historial.
+
+No hecho:
+- No hay pantalla para que SUPER_ADMIN cambie el modo de operación de una flotilla (`PUT /admin/providers/:id/fleet-operation-mode`); hoy solo se puede por API.
+- No se ocultan por defecto las unidades inactivas en la lista de vehículos.
+
+Verificaciones NUEVAS: lint, `typecheck:test`, build y Prettier de los archivos tocados PASS; suite completa 2016/2016 en 102 archivos (9 pruebas nuevas: 5 del analítico y 4 de baja de unidad; ajustada la prueba de navegación del dueño). No se revisó en navegador a 1440/820/390 ni contra un backend real.
+
+Pendientes: commit, push y PR cuando el propietario lo pida; revisión visual; recorrido conjunto (fase 5).
 
 ## Estado actual — 2026-11-30: «Comprar» sin regreso — reintento y cierre «No entregado» en administración
 

@@ -59,7 +59,14 @@ vi.mock('../drivers/service', () => ({
   drivers: { list: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn() },
 }))
 vi.mock('../vehicles/service', () => ({
-  vehicles: { list: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn() },
+  vehicles: {
+    list: vi.fn(),
+    get: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    deactivate: vi.fn(),
+    activate: vi.fn(),
+  },
 }))
 vi.mock('../assignments/service', () => ({
   assignments: { history: vi.fn(), assign: vi.fn(), unassign: vi.fn() },
@@ -429,6 +436,77 @@ describe('vehicles', () => {
         status: 'MAINTENANCE',
       }),
     )
+  })
+})
+describe('unit removal by the owner (fleet contract 2.0.0)', () => {
+  it('confirms before removing an active unit and explains the pairing ends', async () => {
+    vi.mocked(vehicles.deactivate).mockResolvedValue({
+      ...vehicle,
+      status: 'INACTIVE',
+    })
+    mount('/vehicles/v?providerId=a')
+    const actor = userEvent.setup()
+    await actor.click(
+      await screen.findByRole('button', { name: 'Dar de baja la unidad' }),
+    )
+    expect(vehicles.deactivate).not.toHaveBeenCalled()
+    expect(
+      screen.getByText(/se terminará su emparejamiento/),
+    ).toBeInTheDocument()
+    await actor.click(screen.getByRole('button', { name: 'Dar de baja' }))
+    await waitFor(() =>
+      expect(vehicles.deactivate).toHaveBeenCalledWith(scope, 'v'),
+    )
+    expect(vehicles.update).not.toHaveBeenCalled()
+    expect(
+      screen.queryByRole('button', { name: 'Reactivar la unidad' }),
+    ).not.toBeInTheDocument()
+  })
+  it('keeps the unit and shows the server reason when it is in service', async () => {
+    vi.mocked(vehicles.deactivate).mockRejectedValue(
+      normalizeError(409, {
+        code: 'VEHICLE_HAS_ACTIVE_ASSIGNMENT',
+        message: 'Vehicle has an active assignment',
+      }),
+    )
+    mount('/vehicles/v?providerId=a')
+    const actor = userEvent.setup()
+    await actor.click(
+      await screen.findByRole('button', { name: 'Dar de baja la unidad' }),
+    )
+    await actor.click(screen.getByRole('button', { name: 'Dar de baja' }))
+    expect(
+      await screen.findByText(/está ejecutando un servicio/),
+    ).toBeInTheDocument()
+  })
+  it('reactivates an inactive unit without restoring the pairing', async () => {
+    vi.mocked(vehicles.get).mockResolvedValue({
+      ...vehicle,
+      status: 'INACTIVE',
+    })
+    vi.mocked(vehicles.activate).mockResolvedValue(vehicle)
+    mount('/vehicles/v?providerId=a')
+    const actor = userEvent.setup()
+    await actor.click(
+      await screen.findByRole('button', { name: 'Reactivar la unidad' }),
+    )
+    expect(
+      screen.getByText(/El emparejamiento anterior no se restaura/),
+    ).toBeInTheDocument()
+    await actor.click(screen.getByRole('button', { name: 'Reactivar' }))
+    await waitFor(() =>
+      expect(vehicles.activate).toHaveBeenCalledWith(scope, 'v'),
+    )
+    expect(
+      screen.queryByRole('button', { name: 'Dar de baja la unidad' }),
+    ).not.toBeInTheDocument()
+  })
+  it('does not offer removal to an administrator or for other states', async () => {
+    mount('/vehicles/v?providerId=a', 'SUPER_ADMIN')
+    await screen.findByLabelText('Cambiar estado')
+    expect(
+      screen.queryByRole('button', { name: 'Dar de baja la unidad' }),
+    ).not.toBeInTheDocument()
   })
 })
 describe('assignments', () => {
