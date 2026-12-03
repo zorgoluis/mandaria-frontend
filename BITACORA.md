@@ -1,3 +1,18 @@
+## Estado actual — 2026-12-02: modo de operación de la flotilla en la ficha del proveedor (SUPER_ADMIN), en rama sin confirmar
+
+Solicitud: pantalla de administración general para cambiar el modo de operación de una flotilla (contrato de flotilla 2.0.0 del backend). Sin ella no se podía pasar una flotilla a `DRIVER_TAKE` desde la web. Rama `feat/admin-fleet-operation-mode` desde `QA`, sin commit. No incluye el PR 54 (`feat/fleet-owner-web`), que sigue abierto; ambas ramas agregan su entrada al inicio de esta bitácora y de `VERIFICATION.md`, así que la segunda en fusionarse tendrá un conflicto trivial en esos dos archivos.
+
+Cambios:
+- Panel «Modo de operación de la flotilla» (`src/fleet/admin-mode.tsx`) en la ficha del proveedor (`/providers/:id`), sólo para proveedores `FLEET` y sólo para SUPER_ADMIN. Muestra el modo actual, el último cambio y el trabajo en curso (servicios reclamados, asignaciones activas, incidencias abiertas), y un botón por cada transición que el servidor declara en `allowedModes`. No calcula transiciones por su cuenta.
+- Cada cambio pide confirmación con sus consecuencias. La de «Activar toma directa» advierte que habilita la baja de conductores por el dueño y la salida voluntaria, que no se pueden deshacer.
+- Envía `PUT /admin/providers/:id/fleet-operation-mode` con `requestId` nuevo, la `expectedRevision` leída (cadena, sin pasar por número) y el modo. Tras aceptar o rechazar vuelve a leer el estado.
+- Mensajes propios para `DRIVER_BUSY`, `PROVIDER_MODE_CHANGED`, `REVISION_CONFLICT` y `FLEET_OPERATION_FORBIDDEN` en este panel; el texto general de `DRIVER_BUSY` (asignación) no cambió.
+- Depende de la ruta nueva del backend `GET /admin/providers/:id/fleet-operation-mode` (rama `feat/admin-fleet-operation-mode-read`, sin fusionar). Con un backend sin esa ruta el panel muestra el error de lectura y no ofrece cambios.
+
+Verificaciones NUEVAS: lint, `typecheck:test` y build PASS; suite completa 2011/2011. No se revisó en navegador a 1440/820/390 ni contra un backend real.
+
+Pendientes: commit, push y PR cuando el propietario lo pida; revisión visual; fusionar primero la rama del backend.
+
 ## Estado actual — 2026-11-30: «Comprar» sin regreso — reintento y cierre «No entregado» en administración
 
 Solicitud: la web de administración debía poder operar la decisión 13 del propietario (backend PR #64, `PURCHASE_NO_RETURN_ENABLED`, apagado). Rama `feat/admin-comprar-no-return` desde `main` (`8b5021e`).
