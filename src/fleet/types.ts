@@ -15,6 +15,25 @@ export interface OperationContext {
     boolean
   >
 }
+/** SUPER_ADMIN: GET /admin/providers/:id/fleet-operation-mode. */
+export interface AdminOperationMode {
+  operationMode: OperationMode
+  revision: string
+  updatedAt: string | null
+  /** Transitions the server accepts from the current mode. */
+  allowedModes: OperationMode[]
+  /** Work in progress that makes the server refuse some transitions (DRIVER_BUSY). */
+  inProgress: {
+    claimedDispatches: number
+    activeAssignments: number
+    openIncidents: number
+  }
+}
+export interface OperationModeCommand {
+  requestId: string
+  expectedRevision: string
+  mode: OperationMode
+}
 export interface Spending {
   enabled: boolean
   revision: string

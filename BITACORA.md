@@ -1,3 +1,18 @@
+## Estado actual — 2026-12-02: modo de operación de la flotilla en la ficha del proveedor (SUPER_ADMIN), en PR hacia QA
+
+Solicitud: pantalla de administración general para cambiar el modo de operación de una flotilla (contrato de flotilla 2.0.0 del backend). Sin ella no se podía pasar una flotilla a `DRIVER_TAKE` desde la web. Rama `feat/admin-fleet-operation-mode` desde `QA`: commit fab76b9, subido; PR 55 hacia `QA` (https://github.com/zorgoluis/mandaria-frontend/pull/55), abierto sin fusionar. La rama incorpora `QA` con el PR 54 (`feat/fleet-owner-web`) ya fusionado; el conflicto en esta bitácora y en `VERIFICATION.md` se resolvió conservando ambas entradas.
+
+Cambios:
+- Panel «Modo de operación de la flotilla» (`src/fleet/admin-mode.tsx`) en la ficha del proveedor (`/providers/:id`), sólo para proveedores `FLEET` y sólo para SUPER_ADMIN. Muestra el modo actual, el último cambio y el trabajo en curso (servicios reclamados, asignaciones activas, incidencias abiertas), y un botón por cada transición que el servidor declara en `allowedModes`. No calcula transiciones por su cuenta.
+- Cada cambio pide confirmación con sus consecuencias. La de «Activar toma directa» advierte que habilita la baja de conductores por el dueño y la salida voluntaria, que no se pueden deshacer.
+- Envía `PUT /admin/providers/:id/fleet-operation-mode` con `requestId` nuevo, la `expectedRevision` leída (cadena, sin pasar por número) y el modo. Tras aceptar o rechazar vuelve a leer el estado.
+- Mensajes propios para `DRIVER_BUSY`, `PROVIDER_MODE_CHANGED`, `REVISION_CONFLICT` y `FLEET_OPERATION_FORBIDDEN` en este panel; el texto general de `DRIVER_BUSY` (asignación) no cambió.
+- Depende de la ruta nueva del backend `GET /admin/providers/:id/fleet-operation-mode` (zorgoluis/mandaria-backend#74, sin fusionar). Con un backend sin esa ruta el panel muestra el error de lectura y no ofrece cambios.
+
+Verificaciones NUEVAS: lint, `typecheck:test` y build PASS; suite completa 2011/2011. No se revisó en navegador a 1440/820/390 ni contra un backend real.
+
+Pendientes: revisión visual; fusionar primero el PR 74 del backend.
+
 ## Estado actual — 2026-12-02: gestión del dueño de flotilla (contrato de flotilla 2.0.0, fase 4)
 
 Solicitud: «arranca la fase 4» del contrato `FLEET-UNIFIED-DRIVER-CONTRACT.md` del backend (baja, zonas heredadas en solo lectura, analítico; retirar «tomar y asignar» del dueño). Rama `feat/fleet-owner-web` desde `QA` (`917c5f8`), sin commit. Versión sin cambios (1.13.0).

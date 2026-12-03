@@ -34,6 +34,7 @@ import type {
   ProviderProfile,
 } from '../types/api'
 import { MyCoverage, ProviderCoveragePanel } from '../service-coverage/pages'
+import { FleetOperationModePanel } from '../fleet/admin-mode'
 const invalidate = () =>
   Promise.all([
     queryClient.invalidateQueries({ queryKey: ['providers'] }),
@@ -536,6 +537,7 @@ export function ProviderDetail() {
       />
       <Memberships id={id} name={item.name} />
       <ProviderCoveragePanel providerId={id} />
+      {item.type === 'FLEET' && <FleetOperationModePanel providerId={id} />}
       <InvitationsPanel
         scope={{ kind: 'admin', providerId: id }}
         title="Invitaciones del proveedor"

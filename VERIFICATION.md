@@ -1,3 +1,13 @@
+## 2026-12-02 — Modo de operación de la flotilla (SUPER_ADMIN): comprobaciones nuevas
+
+Rama `feat/admin-fleet-operation-mode` desde `QA`, sin commit. `npm run lint`, `npm run typecheck:test` y `npm run build` PASS; se mantiene el aviso previo de chunks grandes.
+
+`npm run test`: **2011/2011**, cero fallos. Nuevas: `fleet-admin-mode.test.tsx` (4): lectura y botones según `allowedModes`; cuerpo exacto del `PUT` con la revisión como cadena y confirmación previa; rechazo `DRIVER_BUSY` con su mensaje y relectura; modo desconocido sin acciones y panel ausente para otros roles. La suite completa corrió antes de un ajuste de tipos en ese archivo de prueba; después se repitieron `typecheck:test`, eslint de los archivos tocados y el archivo nuevo (4/4).
+
+Tras incorporar `QA` (con el PR 54 ya fusionado) se repitieron `npm run lint`, `npm run typecheck:test` y `npm run build`, PASS, y `npm run test`: **2020/2020 en 103 archivos**.
+
+No ejecutado: revisión en navegador a 1440/820/390 px y prueba contra un backend real.
+
 ## 2026-12-02 — Gestión del dueño de flotilla (fase 4)
 
 | Comprobación | Resultado |
