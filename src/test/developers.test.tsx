@@ -107,7 +107,7 @@ it('public artifact includes only reviewed B2B paths and no admin security or en
       (n, methods) => n + Object.keys(methods).length,
       0,
     ),
-  ).toBe(20)
+  ).toBe(26)
   expect(
     Object.keys(spec.paths).some((p) =>
       /admin|provider|driver|customer|shared|auth\//.test(p),
@@ -262,7 +262,7 @@ it('renders automatic search schemas from the downloaded contract and derives th
   )
   mount('/developers/reference')
   expect(
-    await screen.findByText('20 operaciones públicas (método + ruta).'),
+    await screen.findByText('26 operaciones públicas (método + ruta).'),
   ).toBeInTheDocument()
   for (const name of [
     'IntegrationMeResponse',

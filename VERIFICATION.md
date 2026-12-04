@@ -1,3 +1,17 @@
+## 2026-12-04 — Portal de desarrolladores con el contrato B2B 1.19.0 (comprobaciones nuevas)
+
+Rama `chore/sync-public-b2b-portal` sin confirmar, copiada desde el árbol de `feat/b2b-pickup-ready-public` del backend (PR 82).
+
+| Comprobación | Resultado |
+| --- | --- |
+| `node scripts/sync-public-b2b.mjs --check --backend ../mandaria-backend` | PASS |
+| `npx vitest run src/test/developers.test.tsx` | 25/25 (primera corrida 23/25: conteo fijo de 20 operaciones) |
+| `node --test --test-isolation=none scripts/b2b-integrator-package.test.mjs scripts/check-developers-entry.test.mjs` | 10/10 (primera corrida 8/10: conteo fijo y enlaces de la guía a documentos internos del backend, corregidos en el PR 82) |
+| `npm run lint` | PASS |
+| `npx vitest run` | 1889/1889, 100 archivos |
+
+No ejecutado: tipos y build, revisión en navegador del portal, despliegue.
+
 ## 2026-12-03 — Retiro del despacho del dueño (comprobaciones nuevas)
 
 Rama `feat/retire-owner-dispatch`, verificada antes del commit 259ad8d. `npx tsc --noEmit -p tsconfig.app.json` y `-p tsconfig.test.json`, `npm run lint` y `npm run build` PASS (se mantiene el aviso previo de chunks grandes). `npm run test`: 100 archivos, 1888/1889 en la primera corrida; el fallo era la lista esperada del menú del dueño en `flows.test.tsx`, que aún incluía «Servicios». Corregida la expectativa, la suite completa se repitió: **1889/1889**, 100 archivos.

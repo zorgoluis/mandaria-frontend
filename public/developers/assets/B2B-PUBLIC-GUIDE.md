@@ -1,5 +1,15 @@
 # Mandaria — guía pública B2B
 
+## Consentimiento inicial PREPAID — versión 3 (implementación local)
+
+La conversión admite `initialCustomerAuthorization.version=3` para conservar el consentimiento real del CUSTOMER sobre la MPQ, anterior a la creación de MQ. Después se acepta la MQ con `initialCustomerAuthorization: {version:3,authorizationId}` y otra clave de idempotencia. Mantiene RECIPIENT/CASH/DELIVERY/DELIVERY_FEE, declaración comercial PREPAID y evidencia durable; no exige otra pulsación si las condiciones siguen idénticas. Sucesores del mismo pedido requieren linaje y cancelación anterior verificados, dentro del límite original de hasta 30 minutos. No se amplía MQ ni se reemplaza una búsqueda/asignación activa. v1/v2, REQUESTER y legacy conservan sus contratos. DTO y rutas en el [contrato descargable](openapi-b2b.json). Ninguna activación está acreditada.
+
+## Código de entrega de seis dígitos — 1.0.0
+
+Para servicios que informan `deliveryConfirmation.policy=REQUIRED`, el backend de la integración titular puede consultar `GET /api/v1/delivery-requests/{publicId}/delivery-code` con `deliveries:read` y `deliveries:confirmation-code:read`. La respuesta contiene `publicId` y `deliveryCode` como string de seis dígitos, incluidos ceros iniciales, con `Cache-Control: no-store`. Exponerlo sólo al cliente titular mediante su sesión autorizada; compartir con Driver al recibir. No guardarlo en logs, caché ni respuestas generales, ni entregar credenciales B2B al cliente.
+
+Una consulta ajena responde 404. Si falta el scope, responde 403. Una política NOT_REQUIRED o un servicio terminal responde 409 con `DELIVERY_CODE_NOT_REQUIRED` o `DELIVERY_CODE_UNAVAILABLE`. Driver confirma por su API protegida. En esta revisión la política predeterminada para nuevas solicitudes es REQUIRED. Consultar la política persistida de cada pedido y confirmar la versión implementada en el entorno. Contrato en [openapi-b2b.json](openapi-b2b.json).
+
 ## V1.18 — GPS y enlaces temporales (backend local, sin activar)
 
 [Contrato B2B y ejemplo completo](B2B-PUBLIC-GUIDE.md#v118--gps-y-enlaces-temporales-backend-local-sin-activar). Nuevos scopes explícitos `deliveries:location:read` y `deliveries:tracking-links:manage`, además de `deliveries:read`. GET de ubicación propia y gestión/reconciliación de un enlace destinatario. La posición usa `locationVersion` independiente de `publicVersion`; no es evidencia de custodia, entrega ni pago. Sin historial de recorridos ni nuevos webhooks. Flags false por defecto; resincronizar OpenAPI público, sin inferir disponibilidad remota. Límites técnicos no acreditan capacidad simultánea.
@@ -8,7 +18,7 @@
 
 La integración conserva RECIPIENT por defecto. Sólo SUPER_ADMIN puede configurar REQUESTER; no hay override B2B por solicitud. shippingTerms se congela al emitir/crear y al convertir: REQUESTER requiere payerContact (name, phone, capacity REQUESTER o AUTHORIZED_REPRESENTATIVE) en la creación o en el envelope de conversión. El hash final proviene de la MDR convertida, no de MPQ si se añadió contacto. Modificación de política antes de convertir produce409 SHIPPING_POLICY_CHANGED; replays comprometidos mantienen términos originales.
 
-REQUESTER paga efectivo en recogida, personalmente o mediante representante presente. Aceptar exige customerAuthorization.version=2, shippingTermsVersion=1 y shippingTermsHash exacto junto con MQ/importe/moneda/vencimiento, incluso para solicitudes sin MPQ. RECIPIENT mantiene el contrato previo. La instrucción en conversión es eco validado, no permiso de cambiar política. El nuevo status.shippingPayment es null para historia sin términos o resume payer/method/dueAt/component/termsVersion/termsHash, importe/moneda de MQ aceptada, instructionStatus, evidenceStatus, declaredAt y collectShipping. No expone el contacto de pago. HISTORICAL y collectShipping=false tras cierre; DECLARED significa declaración humana, no comprobación bancaria. No ordenar por revision: comparar publicVersion por MDR.
+REQUESTER paga efectivo en recogida, personalmente o mediante representante presente. Aceptar exige customerAuthorization.version=2, shippingTermsVersion=1 y shippingTermsHash exacto junto con MQ/importe/moneda/vencimiento, incluso para solicitudes sin MPQ. RECIPIENT mantiene el contrato previo. La instrucción en conversión es eco validado, no permiso de cambiar política. El nuevo status.shippingPayment es null para historia sin términos o resume payer/method/dueAt/component/termsVersion/termsHash, importe/moneda de MQ aceptada, instructionStatus, evidenceStatus, declaredAt y collectShipping. No expone el contacto de pago. HISTORICAL y collectShipping=false tras cierre; DECLARED significa declaración humana, no comprobación bancaria. Desde el 2026-11-19, con payer RECIPIENT el repartidor puede declarar el efectivo recibido en la entrega, antes de completarla: evidenceStatus pasa de NOT_DECLARED a DECLARED con declaredAt. Es opcional para el repartidor; NOT_DECLARED no prueba ausencia de cobro. Sin campos nuevos. Desde el 2026-11-19, en ambos cobros, Mandaria tolera un reloj de teléfono del repartidor adelantado hasta 60 s y guarda la hora acotada a la del servidor: declaredAt nunca queda en el futuro. No ordenar por revision: comparar publicVersion por MDR.
 
 Directos CUSTOMER usan rutas y tokens humanos separados, excluidos de este contrato público. No hay nuevo webhook: delivery.completed conserva su payload y consulta reconcilia. No se automatiza devolución monetaria ni liquidación entre ejecutores.
 
@@ -37,6 +47,8 @@ Administración provisiona clientId/clientSecret. POST `/api/v1/integrations/tok
 | POST `/delivery-quotes/{publicId}/accept` | `quotes:accept` |
 | Consultar cotizaciones | `quotes:read` |
 | Consultar/listar MDR y `/status` | `deliveries:read` |
+| GET `/delivery-requests/{publicId}/courier-availability` | `deliveries:read` |
+| PUT `/delivery-requests/{publicId}/pickup-ready` | `deliveries:create` |
 | Cancelar MDR | `deliveries:cancel` |
 
 Las rutas abreviadas de esta guía llevan prefijo `/api/v1`. Los permisos no se conceden automáticamente. La disponibilidad de emisión, conversión y aceptación autorizada se habilita por separado en cada entorno; documentación publicada no equivale a habilitación.
@@ -88,9 +100,15 @@ El JSON descargable contiene cuerpos y restricciones de emisión/conversión y e
 {"payer":"RECIPIENT","method":"CASH","dueAt":"DELIVERY","components":["DELIVERY_FEE"]}
 ```
 
+## Disponibilidad de repartidores y pedido listo
+
+- **Antes de aceptar:** GET `/delivery-requests/{publicId}/courier-availability` responde `activeCouriers` (repartidores independientes disponibles y conectados en la zona de la recogida), `activeProviders` (flotas activas con cobertura) y `checkedAt`. Son cifras separadas: no sumarlas. Es una fotografía de solo lectura; no reserva a nadie, 0 no impide aceptar y un valor positivo no garantiza que alguien tome el servicio.
+- **Tiempo de preparación:** `preparationMinutes` (15, 20, 30, 45 o 60) se declara en `merchantConfirmation` o en la aceptación; el de la aceptación prevalece. Cuando el primer repartidor toma el servicio, Mandaria fija `pickupReadyAt` = toma + minutos y no lo recalcula. `/status` informa `preparationMinutes`, `firstAssignedAt`, `pickupReadyAt` y `releaseCount`.
+- **Pedido listo:** cuando la cocina termina, PUT `/delivery-requests/{publicId}/pickup-ready` sin cuerpo; responde 204. Repetirlo no cambia nada. Si hay un repartidor asignado que aún no recoge, recibe una sola notificación «Pedido listo» (aviso de mejor esfuerzo). `/status` muestra `merchantPickupReady: true`; `pickupReadyAt` y el estado logístico no cambian. 404 si la MDR no existe, es de otra integración o ya no está activa.
+
 ## Vencimiento y nueva secuencia
 
-Si la MQ OFFERED vence después de convertir y antes de aceptar, no recotizar esa MDR ni modificar precio/expiry. Cancelar la MDR anterior y confirmar **MDR CANCELLED con cancelledAt**, después **status CANCELLED/EXPIRED con deliveredAt null**. El 200 de cancelación no basta: una entrega física previa puede conservar estado público DELIVERED. Ante carrera cancelación/aceptación, consultar el resultado definitivo; no iniciar sucesor si el resultado es incierto o DELIVERED.
+Si la MQ OFFERED vence después de convertir y antes de aceptar, no recotizar esa MDR ni modificar precio/expiry. Cancelar la MDR anterior y confirmar **MDR CANCELLED con cancelledAt**, después **status CANCELLED/EXPIRED con deliveredAt null**. Un servicio ya entregado responde 409 `DELIVERY_REQUEST_CLOSED` sin cambios (desde el 2026-11-18); aun así, el 200 de cancelación no basta: confirmar el estado público antes de reemplazar. Ante carrera cancelación/aceptación, consultar el resultado definitivo; no iniciar sucesor si el resultado es incierto o DELIVERED.
 
 Sólo entonces iniciar nueva MPQ → conversión → consentimiento sobre nueva MQ → aceptación. El integrador serializa por pedido y comprueba que siga vigente con el restaurante. `externalReference` NO es única y no impide por sí sola dos envíos. Reiniciar envío no exige otra transferencia de comida ni implica reembolso; la confirmación del restaurante y las devoluciones comerciales se gestionan fuera de Mandaria. No hay sustitución enlazada y atómica.
 
@@ -118,7 +136,7 @@ POST MDR → POST cotización → accept sin atestación sigue disponible para e
 
 ## Progreso logístico detallado (aditivo, sin activación)
 
-GET `/api/v1/delivery-requests/{publicId}/status` conserva sus estados existentes. Para asignaciones detalladas en estado ASSIGNED puede incluir `executionProgress` con `phase`, `revision`, `registeredAt` y `attentionRequired`. Fases: TO_PICKUP, AT_PICKUP, PICKED_UP, TO_DROPOFF, AT_DROPOFF; phase puede ser null antes del primer hito. Consultar periódicamente y comparar publicVersion como entero decimal, no la revision interna del progreso. Los servicios legacy no reciben hitos inventados.
+Desde el 2026-11-19, `execution.driver.displayName` es el nombre de presentación del repartidor si lo tiene configurado y, si no, su nombre de pila con la inicial del apellido (por ejemplo «Alex R.»), nunca el nombre completo; antes llegaba null en ese caso. En DELIVERED queda fijo el de la entrega (también en `DELIVERY_COMPLETED`); las entregas anteriores no cambian. GET `/api/v1/delivery-requests/{publicId}/status` conserva sus estados existentes. Para asignaciones detalladas en estado ASSIGNED puede incluir `executionProgress` con `phase`, `revision`, `registeredAt` y `attentionRequired`. Fases: TO_PICKUP, AT_PICKUP, PICKED_UP, TO_DROPOFF, AT_DROPOFF; phase puede ser null antes del primer hito. Consultar periódicamente y comparar publicVersion como entero decimal, no la revision interna del progreso. Los servicios legacy no reciben hitos inventados.
 
 Después de recogida, una cancelación ordinaria responde 409 `CUSTODY_OPERATION_FORBIDDEN`: corresponde atención operativa, no comenzar otro envío a ciegas. Una incidencia mantiene custodia; sus motivos, actores y confirmaciones son privados. La devolución física confirmada termina en CANCELLED, con `executionProgress=null` y `executionOutcome={"type":"RETURNED_TO_ORIGIN","occurredAt":"2026-10-02T18:00:00.000Z"}` (fecha ficticia). No se notifica como entrega.
 
