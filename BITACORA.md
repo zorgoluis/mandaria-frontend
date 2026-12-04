@@ -1,6 +1,6 @@
 ## Estado actual — 2026-12-04: portal de desarrolladores sincronizado con el contrato B2B 1.19.0
 
-Solicitud del propietario: actualizar las copias del contrato B2B fuera del backend (pendiente del PR 82 de `mandaria-backend`, que publica `pickup-ready` y `courier-availability`). Rama `chore/sync-public-b2b-portal` desde `QA` b8655dd: commit 843bea8, subido; PR 58 hacia `QA` (https://github.com/zorgoluis/mandaria-frontend/pull/58), abierto sin fusionar. Fusionar después del PR 82 del backend.
+Solicitud del propietario: actualizar las copias del contrato B2B fuera del backend (pendiente del PR 82 de `mandaria-backend`, que publica `pickup-ready` y `courier-availability`). Rama `chore/sync-public-b2b-portal` desde `QA` b8655dd: commit 843bea8, subido; PR 58 hacia `QA` (https://github.com/zorgoluis/mandaria-frontend/pull/58), fusionado en `QA` (7dfb143) después de los PR 82 y 83 del backend.
 
 El portal (`public/developers/assets`) tenía el contrato 1.13.3 con 20 operaciones. Ahora 1.19.0 con 26: `delivery-code`, las tres de `pickup-reference`, `pickup-ready` y `courier-availability`; ninguna se retira. Cambios:
 
@@ -14,7 +14,7 @@ Requiere el PR 82 del backend: la guía copiada ya no enlaza documentos internos
 
 Verificaciones en `VERIFICATION.md`.
 
-Pendientes: revisión y fusión del PR 58 tras el PR 82; desplegar el portal junto con o después del backend.
+Pendientes: desplegar el portal junto con o después del backend.
 
 ---
 
