@@ -16,6 +16,8 @@ Verificaciones en `VERIFICATION.md`.
 
 Pendientes: desplegar el portal junto con o después del backend.
 
+Registro de la fusión: rama `docs/record-b2b-merges`, commit 3528152; PR 59 hacia `QA` (https://github.com/zorgoluis/mandaria-frontend/pull/59), abierto sin fusionar.
+
 ---
 
 ## 2026-12-03: retiro del despacho del dueño y de `ADMIN_DISPATCH`
