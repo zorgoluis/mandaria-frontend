@@ -53,6 +53,12 @@ if (
   throw new Error('Unexpected public security schemes')
 // Expanding publication requires reviewing and updating this explicit operation list.
 const approved = new Set([
+  'get /api/v1/delivery-requests/{publicId}/delivery-code',
+  'get /api/v1/delivery-requests/{publicId}/pickup-reference',
+  'put /api/v1/delivery-requests/{publicId}/pickup-reference',
+  'get /api/v1/delivery-requests/{publicId}/pickup-reference/attempt',
+  'put /api/v1/delivery-requests/{publicId}/pickup-ready',
+  'get /api/v1/delivery-requests/{publicId}/courier-availability',
   'get /api/v1/delivery-requests/{publicId}/location',
   'get /api/v1/delivery-requests/{publicId}/tracking-link',
   'post /api/v1/delivery-requests/{publicId}/tracking-link',

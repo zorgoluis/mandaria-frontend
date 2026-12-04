@@ -2,7 +2,7 @@
   "openapi": "3.0.0",
   "info": {
     "title": "Mandaria — API B2B",
-    "version": "1.13.3",
+    "version": "1.19.0",
     "description": "API server-to-server. Guías: B2B-PUBLIC-GUIDE.md y B2B-WEBHOOKS.md. Las credenciales se provisionan por administración. Aceptación, entrega física y cobro son hechos distintos."
   },
   "servers": [
@@ -877,6 +877,47 @@
         ]
       }
     },
+    "/api/v1/delivery-requests/{publicId}/delivery-code": {
+      "get": {
+        "parameters": [
+          {
+            "name": "publicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta HTTP 200.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryCodeResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-scopes": [
+          "deliveries:read",
+          "deliveries:confirmation-code:read"
+        ],
+        "operationId": "deliveryCode",
+        "summary": "Consultar código de entrega propio",
+        "description": "Sólo la integración titular con deliveries:read y deliveries:confirmation-code:read. Devuelve seis dígitos como string, conservando ceros. Cache-Control: no-store. Comunicar al destinatario por un canal privado y compartir con Driver únicamente al recibir. No guardar en logs, caché ni respuestas generales. NOT_REQUIRED o servicio terminal: 409 DELIVERY_CODE_NOT_REQUIRED o DELIVERY_CODE_UNAVAILABLE; recurso ajeno: 404. La lectura no confirma entrega ni cobro.",
+        "tags": [
+          "Solicitudes"
+        ],
+        "security": [
+          {
+            "integration-bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/delivery-requests/{publicId}": {
       "get": {
         "parameters": [
@@ -1229,6 +1270,361 @@
         "operationId": "getRequest",
         "summary": "Consultar mi solicitud",
         "description": "Consulta la solicitud propia por su identificador MDR.",
+        "tags": [
+          "Solicitudes"
+        ],
+        "security": [
+          {
+            "integration-bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/delivery-requests/{publicId}/pickup-ready": {
+      "put": {
+        "parameters": [
+          {
+            "name": "publicId",
+            "required": true,
+            "in": "path",
+            "description": "Identificador operacional (MDR-NNNNNN).",
+            "schema": {
+              "example": "MDR-000123",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Respuesta HTTP 204."
+          },
+          "400": {
+            "description": "Respuesta HTTP 400.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 400
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "VALIDATION_ERROR"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Validation failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": [
+                        "publicId must match MDR-000000"
+                      ]
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Respuesta HTTP 401.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 401
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_401"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Request failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Respuesta HTTP 403.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 403
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_403"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Forbidden resource"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Respuesta HTTP 404.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 404
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_404"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Request failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Respuesta HTTP 429.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 429
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_429"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Request failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Respuesta HTTP 500.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 500
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_500"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Request failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-scopes": [
+          "deliveries:create"
+        ],
+        "operationId": "markPickupReady",
+        "summary": "Confirmar pedido listo para recoger",
+        "description": "Requiere deliveries:create. El comercio avisa que la mercancía ya está lista; sin cuerpo, responde 204. Repetir la llamada no cambia nada: se conserva el primer aviso. Si el servicio tiene un repartidor asignado que aún no recoge, Mandaria le envía una sola notificación «Pedido listo»; es un aviso de mejor esfuerzo, no una confirmación de lectura. No cambia el estado logístico, pickupReadyAt ni preparationMinutes. 404 si la MDR no existe, pertenece a otra integración o ya no está activa.",
         "tags": [
           "Solicitudes"
         ],
@@ -1841,6 +2237,368 @@
         ]
       }
     },
+    "/api/v1/delivery-requests/{publicId}/courier-availability": {
+      "get": {
+        "parameters": [
+          {
+            "name": "publicId",
+            "required": true,
+            "in": "path",
+            "description": "Identificador operacional (MDR-NNNNNN).",
+            "schema": {
+              "example": "MDR-000123",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta HTTP 200.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierAvailabilityResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Respuesta HTTP 400.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 400
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "VALIDATION_ERROR"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Validation failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": [
+                        "publicId must match MDR-000000"
+                      ]
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Respuesta HTTP 401.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 401
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_401"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Request failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Respuesta HTTP 403.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 403
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_403"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Forbidden resource"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Respuesta HTTP 404.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 404
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_404"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Request failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Respuesta HTTP 429.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 429
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_429"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Request failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Respuesta HTTP 500.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 500
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_500"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Request failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-scopes": [
+          "deliveries:read"
+        ],
+        "operationId": "courierAvailability",
+        "summary": "Consultar repartidores disponibles",
+        "description": "Requiere deliveries:read. Sólo lectura: no reserva repartidores, no abre búsqueda ni cambia la solicitud; pensada para consultarse justo antes de aceptar. activeCouriers y activeProviders se informan por separado y no deben sumarse. Con la solicitud ya no activa, fuera de zona o con zona inactiva, ambos son 0; si el entorno no tiene habilitados los repartidores independientes, activeCouriers es 0. Fotografía con frescura de alrededor de un segundo: 0 no impide aceptar y un valor positivo no garantiza que alguien tome el servicio. Cache-Control: no-store.",
+        "tags": [
+          "Solicitudes"
+        ],
+        "security": [
+          {
+            "integration-bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/delivery-requests/{publicId}/cancel": {
       "post": {
         "parameters": [
@@ -2091,7 +2849,7 @@
             }
           },
           "409": {
-            "description": "Respuesta HTTP 409. Códigos posibles: CUSTODY_OPERATION_FORBIDDEN, CUSTODY_INCIDENT_OPEN.",
+            "description": "Respuesta HTTP 409. Códigos posibles: DELIVERY_REQUEST_CLOSED, CUSTODY_OPERATION_FORBIDDEN, CUSTODY_INCIDENT_OPEN.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2255,7 +3013,7 @@
         ],
         "operationId": "cancelRequest",
         "summary": "Cancelar mi solicitud",
-        "description": "Repetir sobre la misma MDR conserva fecha y razón originales. Admite cotización convertida vencida. Antes de reemplazar: confirmar MDR CANCELLED con cancelledAt y estado público CANCELLED/EXPIRED con deliveredAt null. Un 200 no descarta entrega previa. No continuar ante resultado incierto; no implica reembolso ni otra transferencia de comida.",
+        "description": "Repetir sobre la misma MDR conserva fecha y razón originales. Admite cotización convertida vencida. Un servicio ya entregado responde 409 DELIVERY_REQUEST_CLOSED sin cambios. Antes de reemplazar: confirmar MDR CANCELLED con cancelledAt y estado público CANCELLED/EXPIRED con deliveredAt null. No continuar ante resultado incierto; no implica reembolso ni otra transferencia de comida.",
         "tags": [
           "Solicitudes"
         ],
@@ -3568,7 +4326,7 @@
         ],
         "requestBody": {
           "required": false,
-          "description": "Body opcional sólo para legacy. En MQ convertida customerAuthorization y Idempotency-Key son obligatorios; no hay consentimiento inferido.",
+          "description": "Body opcional sólo para legacy RECIPIENT no convertido. MQ convertida exige Idempotency-Key y exactamente una rama: customerAuthorization v1/v2 posterior a MQ, o initialCustomerAuthorization {version:3,authorizationId} persistida por esa conversión. No se infiere consentimiento.",
           "content": {
             "application/json": {
               "schema": {
@@ -3817,7 +4575,7 @@
             }
           },
           "409": {
-            "description": "Respuesta HTTP 409. Códigos posibles: HTTP_409, CUSTOMER_AUTHORIZATION_MISMATCH, QUOTE_ALREADY_AUTHORIZED, AUTHORIZED_ACCEPT_SERVICE_UNAVAILABLE, QUOTE_EXPIRED, QUOTE_NOT_ACCEPTABLE, CREDIT_POLICY_UNAVAILABLE.",
+            "description": "Respuesta HTTP 409. Códigos posibles: HTTP_409, CUSTOMER_AUTHORIZATION_MISMATCH, INITIAL_AUTHORIZATION_MISMATCH, INITIAL_AUTHORIZATION_REVIEW_REQUIRED, QUOTE_ALREADY_AUTHORIZED, AUTHORIZED_ACCEPT_SERVICE_UNAVAILABLE, QUOTE_EXPIRED, QUOTE_NOT_ACCEPTABLE, CREDIT_POLICY_UNAVAILABLE.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4087,7 +4845,7 @@
         ],
         "operationId": "acceptQuote",
         "summary": "Aceptar cotización",
-        "description": "MQ convertida: Idempotency-Key y customerAuthorization obligatorios sobre MQ, importe, moneda y vencimiento exactos, con consentimiento posterior a conversión. Mandaria recibe la atestación del integrador; no verifica directamente el consentimiento humano. Replay exacto con credencial y scopes vigentes no reabre el servicio, incluso tras vencimiento, cancelación o deshabilitación. Flujo directo conserva body vacío. Aceptar publica el servicio de forma atómica; no confirma entrega ni cobro.",
+        "description": "MQ convertida: Idempotency-Key obligatoria. v1/v2 usan customerAuthorization sobre MQ/importe/moneda/vencimiento con consentimiento posterior a conversión. v3 usa initialCustomerAuthorization {version:3,authorizationId}, enlazada a la evidencia inicial persistida al convertir; conserva la fecha humana original y el límite de hasta 30 minutos para sucesores idénticos del mismo pedido con cancelación verificada. No acepta MQ vencida ni reemplaza búsquedas activas. Mandaria recibe la atestación del integrador; no verifica directamente el consentimiento humano. Replay exacto con credencial y scopes vigentes no reabre el servicio, incluso tras vencimiento, cancelación o deshabilitación. Legacy RECIPIENT no convertido conserva body vacío. Aceptar publica el servicio de forma atómica; no confirma entrega ni cobro.",
         "tags": [
           "Cotizaciones"
         ],
@@ -5171,7 +5929,7 @@
             }
           },
           "409": {
-            "description": "Respuesta HTTP 409. Códigos posibles: HTTP_409, PREQUOTE_ALREADY_CONVERTED, PREQUOTE_EXPIRED, PREQUOTE_CONDITIONS_MISMATCH, PREQUOTE_SERVICE_UNAVAILABLE.",
+            "description": "Respuesta HTTP 409. Códigos posibles: HTTP_409, PREQUOTE_ALREADY_CONVERTED, PREQUOTE_EXPIRED, PREQUOTE_CONDITIONS_MISMATCH, PREQUOTE_SERVICE_UNAVAILABLE, INITIAL_AUTHORIZATION_MISMATCH, INITIAL_AUTHORIZATION_REVIEW_REQUIRED, INITIAL_AUTHORIZATION_RECONCILIATION_REQUIRED.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5337,7 +6095,7 @@
         ],
         "operationId": "convertPrequote",
         "summary": "Convertir precotización una sola vez",
-        "description": "Requiere todos los scopes indicados e Idempotency-Key. Crea atómicamente MDR PREPAID y MQ OFFERED conservando precio y vencimiento de MPQ. Registra confirmaciones declaradas del restaurante, no verificación bancaria. No acepta MQ ni reserva capacidad. Replay devuelve los mismos vínculos y estados actuales; cancelar no libera la MPQ. La MQ requiere aceptación autorizada separada.",
+        "description": "Requiere todos los scopes indicados e Idempotency-Key. Crea atómicamente MDR PREPAID y MQ OFFERED conservando precio y vencimiento de MPQ. Registra confirmaciones declaradas del restaurante, no verificación bancaria. No acepta MQ ni reserva capacidad. Replay devuelve los mismos vínculos y estados actuales; cancelar no libera la MPQ. La MQ requiere aceptación autorizada separada. Opt-in v3: initialCustomerAuthorization conserva el consentimiento inicial sobre MPQ; exige quotes:accept adicional. Sucesores del mismo pedido dentro del límite original de hasta 30 minutos requieren condiciones idénticas y predecessorDeliveryRequestPublicId con cancelación verificada. No reemplaza una búsqueda activa ni renueva el consentimiento.",
         "tags": [
           "Precotizaciones"
         ],
@@ -7759,6 +8517,1611 @@
           }
         ]
       }
+    },
+    "/api/v1/delivery-requests/{publicId}/pickup-reference": {
+      "get": {
+        "parameters": [
+          {
+            "name": "publicId",
+            "required": true,
+            "in": "path",
+            "description": "Identificador operacional (MDR-NNNNNN).",
+            "schema": {
+              "example": "MDR-000123",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta HTTP 200.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupReferenceStateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Respuesta HTTP 400. Códigos posibles: VALIDATION_ERROR.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 400
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "VALIDATION_ERROR"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Validation failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": [
+                        "publicId must match MDR-000000"
+                      ]
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Respuesta HTTP 401.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 401
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_401"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Request failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Respuesta HTTP 403.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 403
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_403"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Forbidden resource"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Respuesta HTTP 404. Códigos posibles: ATTEMPT_NOT_OBSERVED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 404
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_404"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Request failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Respuesta HTTP 409. Códigos posibles: IDEMPOTENCY_KEY_REUSED, PICKUP_REFERENCE_WINDOW_CLOSED, PICKUP_REFERENCE_LEGACY_REFERENCE, PICKUP_REFERENCE_REVISION_CONFLICT.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 409
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_409"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Request failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Respuesta HTTP 410. Códigos posibles: PICKUP_REFERENCE_RESULT_RETIRED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 410
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_410"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Request failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Respuesta HTTP 422. Códigos posibles: PICKUP_REFERENCE_INSTRUCTIONS_TOO_LONG.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 422
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_422"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Request failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Respuesta HTTP 429. Códigos posibles: PICKUP_REFERENCE_RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 429
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_429"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Request failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Respuesta HTTP 503. Códigos posibles: FEATURE_DISABLED, REVISION_EXHAUSTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 503
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_503"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Request failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-scopes": [
+          "deliveries:read"
+        ],
+        "operationId": "pickupReference",
+        "summary": "Consultar referencia PICKUP",
+        "description": "Estado actual versionado; no reserva ventana ni acredita pago.",
+        "tags": [
+          "Solicitudes"
+        ],
+        "security": [
+          {
+            "integration-bearer": []
+          }
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "name": "publicId",
+            "required": true,
+            "in": "path",
+            "description": "Identificador operacional (MDR-NNNNNN).",
+            "schema": {
+              "example": "MDR-000123",
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "UUID de la intención; mismo body/key recupera el resultado original. Nunca cambiar key ante resultado incierto.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PickupReferenceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Respuesta HTTP 200.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupReferenceAppliedResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Respuesta HTTP 400. Códigos posibles: VALIDATION_ERROR.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 400
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "VALIDATION_ERROR"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Validation failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": [
+                        "publicId must match MDR-000000"
+                      ]
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Respuesta HTTP 401.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 401
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_401"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Request failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Respuesta HTTP 403.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 403
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_403"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Forbidden resource"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Respuesta HTTP 404. Códigos posibles: ATTEMPT_NOT_OBSERVED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 404
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_404"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Request failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Respuesta HTTP 409. Códigos posibles: IDEMPOTENCY_KEY_REUSED, PICKUP_REFERENCE_WINDOW_CLOSED, PICKUP_REFERENCE_LEGACY_REFERENCE, PICKUP_REFERENCE_REVISION_CONFLICT.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 409
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_409"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Request failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Respuesta HTTP 410. Códigos posibles: PICKUP_REFERENCE_RESULT_RETIRED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 410
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_410"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Request failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Respuesta HTTP 422. Códigos posibles: PICKUP_REFERENCE_INSTRUCTIONS_TOO_LONG.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 422
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_422"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Request failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Respuesta HTTP 429. Códigos posibles: PICKUP_REFERENCE_RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 429
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_429"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Request failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Respuesta HTTP 503. Códigos posibles: FEATURE_DISABLED, REVISION_EXHAUSTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 503
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_503"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Request failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-scopes": [
+          "deliveries:pickup-reference:write"
+        ],
+        "operationId": "updatePickupReference",
+        "summary": "Actualizar referencia PICKUP",
+        "description": "Intención separada con revisión e Idempotency-Key; conservar misma MDR ante incertidumbre.",
+        "tags": [
+          "Solicitudes"
+        ],
+        "security": [
+          {
+            "integration-bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/delivery-requests/{publicId}/pickup-reference/attempt": {
+      "get": {
+        "parameters": [
+          {
+            "name": "publicId",
+            "required": true,
+            "in": "path",
+            "description": "Identificador operacional (MDR-NNNNNN).",
+            "schema": {
+              "example": "MDR-000123",
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "UUID de la intención; mismo body/key recupera el resultado original. Nunca cambiar key ante resultado incierto.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta HTTP 200.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PickupReferenceAttemptResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Respuesta HTTP 400. Códigos posibles: VALIDATION_ERROR.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 400
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "VALIDATION_ERROR"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Validation failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": [
+                        "publicId must match MDR-000000"
+                      ]
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Respuesta HTTP 401.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 401
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_401"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Request failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Respuesta HTTP 403.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 403
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_403"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Forbidden resource"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Respuesta HTTP 404. Códigos posibles: ATTEMPT_NOT_OBSERVED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 404
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_404"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Request failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Respuesta HTTP 409. Códigos posibles: IDEMPOTENCY_KEY_REUSED, PICKUP_REFERENCE_WINDOW_CLOSED, PICKUP_REFERENCE_LEGACY_REFERENCE, PICKUP_REFERENCE_REVISION_CONFLICT.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 409
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_409"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Request failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Respuesta HTTP 410. Códigos posibles: PICKUP_REFERENCE_RESULT_RETIRED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 410
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_410"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Request failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Respuesta HTTP 422. Códigos posibles: PICKUP_REFERENCE_INSTRUCTIONS_TOO_LONG.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 422
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_422"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Request failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Respuesta HTTP 429. Códigos posibles: PICKUP_REFERENCE_RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 429
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_429"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Request failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Respuesta HTTP 503. Códigos posibles: FEATURE_DISABLED, REVISION_EXHAUSTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "statusCode",
+                    "code",
+                    "message",
+                    "errors",
+                    "timestamp",
+                    "path",
+                    "requestId"
+                  ],
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "example": 503
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "HTTP_503"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Request failed"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": []
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "path": {
+                      "type": "string",
+                      "example": "/api/v1/delivery-requests/MDR-000123/status"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Correlación generada por Mandaria; también en X-Request-Id. Conservar junto con code y statusCode."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-scopes": [
+          "deliveries:pickup-reference:write"
+        ],
+        "operationId": "pickupReferenceAttempt",
+        "summary": "Consultar recibo PICKUP",
+        "description": "Recupera resultado original; 404 incierto,410 retirado sin reejecución.",
+        "tags": [
+          "Solicitudes"
+        ],
+        "security": [
+          {
+            "integration-bearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -7816,7 +10179,9 @@
         "properties": {
           "automaticDispatchSearch": {
             "type": "boolean",
-            "default": false
+            "default": false,
+            "deprecated": true,
+            "description": "Preferencia histórica; las solicitudes nuevas reciben cinco rondas de búsqueda."
           },
           "id": {
             "type": "string",
@@ -7857,6 +10222,8 @@
                 "quotes:accept",
                 "deliveries:create",
                 "deliveries:read",
+                "deliveries:confirmation-code:read",
+                "deliveries:pickup-reference:write",
                 "deliveries:location:read",
                 "deliveries:tracking-links:manage",
                 "deliveries:cancel"
@@ -8501,6 +10868,47 @@
           "items"
         ]
       },
+      "DeliveryCodeResponse": {
+        "type": "object",
+        "properties": {
+          "publicId": {
+            "type": "string"
+          },
+          "deliveryCode": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$",
+            "description": "Secreto exclusivo del titular; conservar ceros. No almacenar en logs ni caché."
+          }
+        },
+        "required": [
+          "publicId",
+          "deliveryCode"
+        ]
+      },
+      "DeliveryConfirmationResponse": {
+        "type": "object",
+        "properties": {
+          "policy": {
+            "type": "string",
+            "enum": [
+              "REQUIRED",
+              "NOT_REQUIRED"
+            ]
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "CODE_VERIFIED",
+              "ADMIN_ASSISTED"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "policy",
+          "method"
+        ]
+      },
       "DispatchSearchResponse": {
         "type": "object",
         "properties": {
@@ -8513,7 +10921,8 @@
               "CANCELLED",
               "EXHAUSTED",
               "STOPPED"
-            ]
+            ],
+            "description": "EXHAUSTED indica cinco rondas vencidas; el procesamiento automático cancela la solicitud sin adjudicar."
           },
           "attempt": {
             "type": "number",
@@ -8618,7 +11027,7 @@
               "DECLARED",
               "NOT_DECLARED"
             ],
-            "description": "Declaración humana de efectivo REQUESTER, no verificación bancaria ni liquidación. RECIPIENT conserva el cierre existente sin declaración añadida."
+            "description": "Declaración humana del efectivo del envío: REQUESTER en la recogida o, desde 2026-11-19, RECIPIENT en la entrega (opcional para el repartidor). No es verificación bancaria ni liquidación. NOT_DECLARED no prueba ausencia de cobro."
           },
           "declaredAt": {
             "type": "string",
@@ -8759,7 +11168,7 @@
           },
           "driver": {
             "nullable": true,
-            "description": "displayName configurado explícitamente del Driver vigente. null sin asignación o identidad pública. Nunca se deriva del nombre operativo o del User.",
+            "description": "Nombre visible del Driver vigente: su displayName de presentación si está configurado; si no (desde el 2026-11-19), nombre de pila e inicial del apellido derivados de su nombre registrado, por ejemplo «Alex R.». Nunca el nombre completo. null sin asignación o si no se puede derivar. En DELIVERED queda fijo el de la entrega.",
             "type": "object",
             "allOf": [
               {
@@ -8777,6 +11186,13 @@
       "DeliveryStatusResponse": {
         "type": "object",
         "properties": {
+          "merchantPickupReady": {
+            "type": "boolean",
+            "description": "true cuando el comercio confirmó con PUT pickup-ready que la mercancía está lista. No cambia pickupReadyAt ni el estado logístico."
+          },
+          "deliveryConfirmation": {
+            "$ref": "#/components/schemas/DeliveryConfirmationResponse"
+          },
           "search": {
             "$ref": "#/components/schemas/DispatchSearchResponse"
           },
@@ -8795,6 +11211,35 @@
             "pattern": "^[1-9][0-9]*$",
             "example": "12",
             "description": "Versión durable monotónica por MDR como entero decimal string. Comparar numéricamente (BigInt); igual versión implica igual fotografía. Puede saltar valores."
+          },
+          "preparationMinutes": {
+            "type": "integer",
+            "enum": [
+              15,
+              20,
+              30,
+              45,
+              60
+            ],
+            "nullable": true,
+            "description": "Minutos de preparación que declaró el comercio al aceptar o en merchantConfirmation; null si no los declaró o el servicio aún no se publica."
+          },
+          "firstAssignedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Instante en que el primer repartidor quedó asignado al servicio; marca el inicio de la preparación. No cambia si después el servicio se suelta, se cancela o la búsqueda se agota. null mientras nadie lo ha tomado."
+          },
+          "pickupReadyAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "firstAssignedAt + preparationMinutes, calculado una sola vez; es la misma hora de listo que ve el repartidor. null sin minutos declarados o sin primera asignación."
+          },
+          "releaseCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Veces que el servicio se soltó después de asignado. 0 con búsqueda agotada: nunca hubo repartidor; mayor que 0: lo hubo y lo soltó. Cada liberación reinicia las cinco rondas de búsqueda. Los servicios anteriores a este campo reportan 0."
           },
           "trackingMode": {
             "type": "string",
@@ -8896,14 +11341,45 @@
           }
         },
         "required": [
+          "merchantPickupReady",
+          "deliveryConfirmation",
           "shippingPayment",
           "publicVersion",
+          "preparationMinutes",
+          "firstAssignedAt",
+          "pickupReadyAt",
+          "releaseCount",
           "trackingMode",
           "assignmentState",
           "terminalOutcome",
           "publicId",
           "status",
           "requestedAt"
+        ]
+      },
+      "CourierAvailabilityResponse": {
+        "type": "object",
+        "properties": {
+          "activeCouriers": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Repartidores independientes disponibles y conectados en la zona de la recogida que podrían tomar el servicio ahora. No cuenta a quien está entregando otro servicio ni a quien ya soltó este. Es una fotografía: no reserva a nadie ni garantiza que alguien lo tome."
+          },
+          "activeProviders": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Flotas activas con cobertura para la zona y el tipo de servicio, sin las que ya soltaron este servicio. Se informa aparte: una flota activa no garantiza un conductor en línea. No sumar a activeCouriers."
+          },
+          "checkedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Instante del conteo según el reloj de Mandaria."
+          }
+        },
+        "required": [
+          "activeCouriers",
+          "activeProviders",
+          "checkedAt"
         ]
       },
       "CancelDeliveryRequestDto": {
@@ -8917,6 +11393,32 @@
         },
         "required": [
           "reason"
+        ]
+      },
+      "PriceSurchargeResponse": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "SCHEDULE",
+              "MANUAL_RAIN",
+              "AUTOMATIC_RAIN"
+            ]
+          },
+          "amount": {
+            "type": "string",
+            "example": "5.00"
+          },
+          "currency": {
+            "type": "string",
+            "example": "MXN"
+          }
+        },
+        "required": [
+          "kind",
+          "amount",
+          "currency"
         ]
       },
       "QuoteZoneResponse": {
@@ -8939,6 +11441,16 @@
       "DeliveryQuoteResponse": {
         "type": "object",
         "properties": {
+          "baseAmount": {
+            "type": "string",
+            "example": "35.00"
+          },
+          "surcharges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PriceSurchargeResponse"
+            }
+          },
           "publicId": {
             "type": "string",
             "example": "MQ-000001"
@@ -9010,6 +11522,8 @@
           }
         },
         "required": [
+          "baseAmount",
+          "surcharges",
           "publicId",
           "deliveryRequestPublicId",
           "serviceType",
@@ -9061,6 +11575,26 @@
           "total",
           "totalPages",
           "items"
+        ]
+      },
+      "InitialAuthorizationReferenceDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "enum": [
+              3
+            ]
+          },
+          "authorizationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "ID devuelto por la conversión vinculada a esta MQ."
+          }
+        },
+        "required": [
+          "version",
+          "authorizationId"
         ]
       },
       "CustomerAuthorizationDto": {
@@ -9136,6 +11670,25 @@
       "AcceptDeliveryQuoteDto": {
         "type": "object",
         "properties": {
+          "preparationMinutes": {
+            "type": "number",
+            "enum": [
+              15,
+              20,
+              30,
+              45,
+              60
+            ],
+            "description": "Opcional. Minutos de preparación que declara el comercio: 15, 20, 30, 45 o 60. Mandaria no los estima ni los corrige: cuando el primer repartidor toma el servicio fija pickupReadyAt = instante de la toma + minutos, y no lo recalcula si el servicio se suelta. Sin el campo no hay hora de listo. Prevalece sobre el valor declarado en merchantConfirmation. Sólo cuenta en la aceptación que publica el servicio; un replay o una MQ ya aceptada no lo cambia."
+          },
+          "initialCustomerAuthorization": {
+            "description": "Alternativa exclusiva v3 para la evidencia inicial persistida por esta conversión. No admite customerAuthorization simultánea ni MQ ajenas a ese linaje.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InitialAuthorizationReferenceDto"
+              }
+            ]
+          },
           "customerAuthorization": {
             "description": "Obligatorio para MQ convertidas y nuevas solicitudes REQUESTER. Para REQUESTER B2B usar versión 2 con shippingTermsVersion y shippingTermsHash exactos. No convertidas RECIPIENT conservan body vacío; allí una atestación se rechaza.",
             "allOf": [
@@ -9353,6 +11906,16 @@
       "PrequoteResponse": {
         "type": "object",
         "properties": {
+          "baseAmount": {
+            "type": "string",
+            "example": "35.00"
+          },
+          "surcharges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PriceSurchargeResponse"
+            }
+          },
           "shippingTerms": {
             "nullable": true,
             "description": "Política congelada; null sólo para precotizaciones históricas anteriores a V1.17.",
@@ -9450,6 +12013,8 @@
           }
         },
         "required": [
+          "baseAmount",
+          "surcharges",
           "shippingTerms",
           "publicId",
           "status",
@@ -9466,6 +12031,127 @@
           "deliveryRequestPublicId",
           "deliveryQuotePublicId",
           "availabilityGuaranteed"
+        ]
+      },
+      "InitialPrequoteAuthorizationDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "enum": [
+              3
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "AUTHORIZED_BY_CUSTOMER"
+            ]
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Referencia estable y opaca del consentimiento; sin PII."
+          },
+          "externalReference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Referencia opaca del mismo pedido, idéntica a deliveryRequest.externalReference."
+          },
+          "originPrequotePublicId": {
+            "type": "string",
+            "pattern": "^MPQ-[0-9]{6,12}$"
+          },
+          "authorizedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Instante real del consentimiento, durante la vigencia de la MPQ original."
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Límite declarado, como máximo authorizedAt + 30 minutos; no se renueva."
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "IDENTICAL_SUCCESSORS"
+            ]
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^[0-9]{1,12}\\.[0-9]{2}$",
+            "example": "60.00"
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "MXN"
+            ]
+          },
+          "conditions": {
+            "description": "Eco canónico completo de conditions de la MPQ original, sin textos ni datos personales.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CreatePrequoteDto"
+              }
+            ]
+          },
+          "shippingTermsVersion": {
+            "type": "number",
+            "enum": [
+              1
+            ]
+          },
+          "shippingTermsHash": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "payer": {
+            "type": "string",
+            "enum": [
+              "RECIPIENT"
+            ]
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "CASH"
+            ]
+          },
+          "dueAt": {
+            "type": "string",
+            "enum": [
+              "DELIVERY"
+            ]
+          },
+          "component": {
+            "type": "string",
+            "enum": [
+              "DELIVERY_FEE"
+            ]
+          }
+        },
+        "required": [
+          "version",
+          "status",
+          "reference",
+          "externalReference",
+          "originPrequotePublicId",
+          "authorizedAt",
+          "validUntil",
+          "scope",
+          "amount",
+          "currency",
+          "conditions",
+          "shippingTermsVersion",
+          "shippingTermsHash",
+          "payer",
+          "method",
+          "dueAt",
+          "component"
         ]
       },
       "ConversionFoodPackageDto": {
@@ -9658,6 +12344,17 @@
           "orderAcceptedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "preparationMinutes": {
+            "type": "number",
+            "enum": [
+              15,
+              20,
+              30,
+              45,
+              60
+            ],
+            "description": "Opcional. Minutos de preparación que declara el comercio: 15, 20, 30, 45 o 60. Mandaria no los estima ni los corrige: cuando el primer repartidor toma el servicio fija pickupReadyAt = instante de la toma + minutos, y no lo recalcula si el servicio se suelta. Sin el campo no hay hora de listo. Se conserva al convertir y se congela al aceptar la MQ, salvo que la aceptación envíe su propio valor."
           }
         },
         "required": [
@@ -9716,6 +12413,19 @@
       "ConvertPrequoteDto": {
         "type": "object",
         "properties": {
+          "predecessorDeliveryRequestPublicId": {
+            "type": "string",
+            "pattern": "^MDR-[0-9]{6,12}$",
+            "description": "MDR predecesora exacta, CANCELLED y sin operación activa. Obligatoria cuando existe una conversión anterior del mismo pedido."
+          },
+          "initialCustomerAuthorization": {
+            "description": "Opt-in v3 PREPAID/RECIPIENT. Requiere también quotes:accept; conserva el consentimiento previo real.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InitialPrequoteAuthorizationDto"
+              }
+            ]
+          },
           "payerContact": {
             "$ref": "#/components/schemas/PayerContactDto"
           },
@@ -9747,9 +12457,65 @@
           "deliveryCollectionInstruction"
         ]
       },
+      "InitialAuthorizationResponse": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "enum": [
+              3
+            ]
+          },
+          "authorizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "externalReference": {
+            "type": "string"
+          },
+          "originPrequotePublicId": {
+            "type": "string"
+          },
+          "authorizedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "validUntil": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "IDENTICAL_SUCCESSORS"
+            ]
+          }
+        },
+        "required": [
+          "version",
+          "authorizationId",
+          "reference",
+          "externalReference",
+          "originPrequotePublicId",
+          "authorizedAt",
+          "validUntil",
+          "scope"
+        ]
+      },
       "PrequoteConversionResponse": {
         "type": "object",
         "properties": {
+          "initialCustomerAuthorization": {
+            "description": "Sólo presente para conversión v3; recuperable con replay exacto, sin renovar vigencia.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InitialAuthorizationResponse"
+              }
+            ]
+          },
           "shippingTerms": {
             "nullable": true,
             "type": "object",
@@ -10085,6 +12851,187 @@
           "linkRevision",
           "currentLinkId",
           "secretAvailable"
+        ]
+      },
+      "PickupReferenceStateResponse": {
+        "type": "object",
+        "properties": {
+          "deliveryRequestPublicId": {
+            "type": "string",
+            "example": "MDR-000027"
+          },
+          "revision": {
+            "type": "string",
+            "example": "0"
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true
+          },
+          "instructions": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "canUpdate": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "ELIGIBLE",
+              "WINDOW_CLOSED",
+              "LEGACY_REFERENCE",
+              "CONTEXT_UNAVAILABLE",
+              "FEATURE_DISABLED"
+            ]
+          }
+        },
+        "required": [
+          "deliveryRequestPublicId",
+          "revision",
+          "reference",
+          "instructions",
+          "updatedAt",
+          "canUpdate",
+          "reason"
+        ]
+      },
+      "PickupReferenceDto": {
+        "type": "object",
+        "properties": {
+          "expectedRevision": {
+            "type": "string",
+            "example": "0",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "maxLength": 19
+          },
+          "reference": {
+            "type": "string",
+            "example": "Pedido Coita Eats #27",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Texto plano sin controles ni espacios laterales; no acredita pago."
+          }
+        },
+        "required": [
+          "expectedRevision",
+          "reference"
+        ]
+      },
+      "PickupReferenceAppliedResponse": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deliveryRequestPublicId": {
+            "type": "string",
+            "example": "MDR-000027"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "APPLIED"
+            ]
+          },
+          "changed": {
+            "type": "boolean"
+          },
+          "previousRevision": {
+            "type": "string",
+            "example": "0"
+          },
+          "revision": {
+            "type": "string",
+            "example": "1"
+          },
+          "reference": {
+            "type": "string",
+            "example": "Pedido Coita Eats #27"
+          },
+          "instructions": {
+            "type": "string",
+            "example": "Pedido Coita Eats #27\nMostrador"
+          },
+          "appliedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "operationId",
+          "deliveryRequestPublicId",
+          "state",
+          "changed",
+          "previousRevision",
+          "revision",
+          "reference",
+          "instructions",
+          "appliedAt"
+        ]
+      },
+      "PickupReferenceAttemptResponse": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "APPLIED",
+              "REJECTED"
+            ]
+          },
+          "httpStatus": {
+            "type": "number",
+            "enum": [
+              200,
+              409,
+              422
+            ]
+          },
+          "result": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PickupReferenceAppliedResponse"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "code",
+                  "details"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            ]
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "operationId",
+          "state",
+          "httpStatus",
+          "result",
+          "recordedAt"
         ]
       }
     }

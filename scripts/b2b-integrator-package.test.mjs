@@ -68,7 +68,7 @@ test('exact independently reviewed method/path and schema allowlists; no human o
     APPROVED_OPERATIONS.map(([m, p]) => m + ' ' + p).sort(),
   )
   assert.deepEqual(ops(spec), boundary.operations)
-  assert.equal(ops(spec).length, 20)
+  assert.equal(ops(spec).length, 26)
   assert.deepEqual(
     Object.keys(spec.components.schemas).sort(),
     boundary.schemas,

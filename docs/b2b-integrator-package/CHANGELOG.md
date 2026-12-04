@@ -1,5 +1,16 @@
 # Borrador para revisión — no enviado/no publicado
 
+## Sincronización del contrato público — 2026-12-04
+
+Contrato público 1.19.0, desde 1.13.3. Pasa de 20 a 26 operaciones; ninguna se retira:
+
+- `GET /delivery-requests/{publicId}/delivery-code`: código de entrega de seis dígitos.
+- `GET`/`PUT /delivery-requests/{publicId}/pickup-reference` y `GET …/pickup-reference/attempt`: referencia de recogida PICKUP.
+- `PUT /delivery-requests/{publicId}/pickup-ready`: el comercio confirma que el pedido está listo; el repartidor asignado recibe un aviso.
+- `GET /delivery-requests/{publicId}/courier-availability`: repartidores y flotas que podrían tomar el servicio, antes de aceptar.
+
+Campos nuevos en respuestas existentes: `baseAmount` y `surcharges` en cotización y precotización; `preparationMinutes`, `firstAssignedAt`, `pickupReadyAt`, `releaseCount` y `merchantPickupReady` en `/status`. `preparationMinutes` es opcional en la aceptación y en `merchantConfirmation`. Son aditivos: un cliente que los ignora sigue funcionando. Estas capacidades ya existían en el backend; el portal no las documentaba. No acredita despliegue ni disponibilidad remota.
+
 ## Actualización documental — 2026-10-26
 
 Contrato público 1.13.3: respecto de la copia 1.13.1 sólo cambia info.version. Se conservan 20 operaciones y 50 schemas; no se anuncia una API ni capacidad HTTP nueva. El paquete backend está publicado en Git QA; no acredita despliegue ni disponibilidad remota. No requiere integración FCM en Web.

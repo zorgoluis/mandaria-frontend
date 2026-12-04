@@ -1,6 +1,26 @@
-## Estado actual — 2026-12-03: retiro del despacho del dueño y de `ADMIN_DISPATCH`
+## Estado actual — 2026-12-04: portal de desarrolladores sincronizado con el contrato B2B 1.19.0
 
-Solicitud del propietario: «Ya acepté los PR, retira ADMIN_DISPATCH y el despacho del dueño», con retiro completo en backend, web y app; las flotillas existentes pasan a `PAUSED` y las nuevas operan en `DRIVER_TAKE`. Rama `feat/retire-owner-dispatch`: commit 259ad8d, subido; PR 57 hacia `QA` (https://github.com/zorgoluis/mandaria-frontend/pull/57), abierto sin fusionar. Backend: PR 79; app: PR 22.
+Solicitud del propietario: actualizar las copias del contrato B2B fuera del backend (pendiente del PR 82 de `mandaria-backend`, que publica `pickup-ready` y `courier-availability`). Rama `chore/sync-public-b2b-portal` desde `QA` b8655dd; sin commit ni PR.
+
+El portal (`public/developers/assets`) tenía el contrato 1.13.3 con 20 operaciones. Ahora 1.19.0 con 26: `delivery-code`, las tres de `pickup-reference`, `pickup-ready` y `courier-availability`; ninguna se retira. Cambios:
+
+- `scripts/sync-public-b2b.mjs`: las seis operaciones añadidas a la lista revisada.
+- Copiados con el guion: `openapi-b2b.json`, `B2B-PUBLIC-GUIDE.md`, `B2B-WEBHOOKS.md` y `manifest.json` (los ejemplos no cambian de contenido).
+- `scripts/b2b-public-boundary.json`: operaciones y 11 esquemas nuevos.
+- Pruebas: conteo de operaciones 20 → 26 en `b2b-integrator-package.test.mjs` y `developers.test.tsx`.
+- `docs/b2b-integrator-package/CHANGELOG.md`: entrada del 2026-12-04 para integradores.
+
+Requiere el PR 82 del backend: la guía copiada ya no enlaza documentos internos (corregido allí) y el contrato oculta `customers:link`. El aviso «Borrador para revisión — no enviado/no publicado» del manifiesto se conserva: la publicación en el servidor sigue siendo un paso aparte.
+
+Verificaciones en `VERIFICATION.md`.
+
+Pendientes: commit y PR cuando el propietario lo pida; desplegar el portal junto con o después del backend.
+
+---
+
+## 2026-12-03: retiro del despacho del dueño y de `ADMIN_DISPATCH`
+
+Solicitud del propietario: «Ya acepté los PR, retira ADMIN_DISPATCH y el despacho del dueño», con retiro completo en backend, web y app; las flotillas existentes pasan a `PAUSED` y las nuevas operan en `DRIVER_TAKE`. Rama `feat/retire-owner-dispatch`: commit 259ad8d, subido; PR 57 hacia `QA` (https://github.com/zorgoluis/mandaria-frontend/pull/57), fusionado en `QA` (b8655dd). Backend: PR 79; app: PR 22.
 
 Cambios:
 - Eliminados: `src/dispatch/pages.tsx` (servicios del dueño), `src/fleet/spending.tsx`, `src/delivery-assignments/panel.tsx` y `use-assignments.ts`, `src/execution/historical-recovery.tsx` y `historical-store.ts`, con sus pruebas. Fuera del menú y de las rutas: «Servicios».
