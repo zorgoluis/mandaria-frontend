@@ -7,6 +7,7 @@ import { useAuth } from '../auth/context'
 import { ProviderScope } from '../logistics/components'
 import { ErrorPage, Field, Loading, PageTitle } from '../components/ui'
 import { ApiError } from '../services/errors'
+import { date } from '../utils/format'
 import { exits, exitLink } from './service'
 import { exitError, reasons } from './messages'
 import { ExitCommands } from './commands'
@@ -151,7 +152,9 @@ export function ContextPanel({
       {c.affiliation && (
         <p>
           Inicio de afiliación:{' '}
-          {c.affiliation.startedAt ?? 'Fecha no acreditada'}
+          {c.affiliation.startedAt
+            ? date(c.affiliation.startedAt)
+            : 'Fecha no acreditada'}
         </p>
       )}
       {c.exit && (
@@ -241,8 +244,8 @@ export function SummaryPanel({ scope, item }: { scope: Scope; item: Summary }) {
           : 'Salida pendiente'}
       </h3>
       <p>
-        Solicitada: {item.requestedAt}
-        {item.completedAt ? ` · Completada: ${item.completedAt}` : ''}
+        Solicitada: {date(item.requestedAt)}
+        {item.completedAt ? ` · Completada: ${date(item.completedAt)}` : ''}
       </p>
       <p>
         {item.initiatedByKinds.includes('DRIVER_REQUEST')

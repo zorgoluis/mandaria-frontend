@@ -1,30 +1,18 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { AuthContext, type AuthState } from '../auth/context'
 import { FeedbackProvider } from '../components/Feedback'
 import { FleetGate } from '../fleet/gate'
 import { FleetResourceScope } from '../fleet/resources'
 import { FleetHistory } from '../fleet/pages'
-import { SpendingEditor } from '../fleet/spending'
 import { allows } from '../fleet/permissions'
 import { fleet } from '../fleet/service'
 import { providers } from '../providers/service'
-import { providerDispatches } from '../dispatch/service'
-import { ProviderServiceDetail, ProviderServicesPage } from '../dispatch/pages'
 import { ApiError } from '../services/errors'
 import { fleetContext, fleetPage, segment } from './fleet-fixture'
-import { dispatchFixture } from './execution-fixture'
 import type { FleetPage, OperationMode } from '../fleet/types'
 
 it('resource management respects capabilities even in PAUSED', async () => {
@@ -45,98 +33,14 @@ it('resource management respects capabilities even in PAUSED', async () => {
     screen.queryByRole('button', { name: 'Mutar recursos' }),
   ).not.toBeInTheDocument()
 })
-it('spending confirmation retains the reviewed intention if a background read changes state', async () => {
-  render(wrap(<SpendingEditor providerId="provider" driverId="driver" />))
-  fireEvent.click(
-    await screen.findByRole('button', { name: 'Habilitar gasto' }),
-  )
-  act(() =>
-    client.setQueryData(['fleet', 'owner', 'provider', 'spending', 'driver'], {
-      enabled: true,
-      revision: '9',
-    }),
-  )
-  expect(screen.getByRole('dialog')).toHaveTextContent(
-    'Confirmar habilitación de gasto',
-  )
-  fireEvent.click(
-    within(screen.getByRole('dialog')).getByRole('button', {
-      name: 'Confirmar',
-    }),
-  )
-  await waitFor(() =>
-    expect(fleet.setSpending).toHaveBeenCalledWith(
-      'provider',
-      'driver',
-      expect.objectContaining({ enabled: true, expectedRevision: '0' }),
-    ),
-  )
-})
-it('corrupt pending marker blocks a new spending mutation', async () => {
-  sessionStorage.setItem(
-    'mandaria.fleet-spending:owner:provider:driver',
-    '{broken',
-  )
-  render(wrap(<SpendingEditor providerId="provider" driverId="driver" />))
-  expect(screen.getByRole('alert')).toHaveTextContent(
-    'No se enviará otra autorización',
-  )
-  expect(fleet.setSpending).not.toHaveBeenCalled()
-})
-it('canceling spending confirmation sends no command and persists no intent', async () => {
-  render(wrap(<SpendingEditor providerId="provider" driverId="driver" />))
-  fireEvent.click(
-    await screen.findByRole('button', { name: 'Habilitar gasto' }),
-  )
-  fireEvent.click(
-    within(screen.getByRole('dialog')).getByRole('button', {
-      name: 'Cancelar',
-    }),
-  )
-  expect(fleet.setSpending).not.toHaveBeenCalled()
-  expect(
-    sessionStorage.getItem('mandaria.fleet-spending:owner:provider:driver'),
-  ).toBeNull()
-})
-it('an old account spending command is never offered to a different actor', async () => {
-  sessionStorage.setItem(
-    'mandaria.fleet-spending:owner:provider:driver',
-    JSON.stringify({
-      requestId: '11111111-1111-4111-8111-111111111111',
-      expectedRevision: '0',
-      enabled: true,
-    }),
-  )
-  render(
-    wrap(
-      <SpendingEditor providerId="provider" driverId="driver" />,
-      'different-owner',
-    ),
-  )
-  await screen.findByRole('button', { name: 'Habilitar gasto' })
-  expect(
-    screen.queryByRole('button', { name: 'Recuperar comando pendiente' }),
-  ).not.toBeInTheDocument()
-})
-
 vi.mock('../fleet/service', () => ({
   fleet: {
     context: vi.fn(),
     services: vi.fn(),
-    spending: vi.fn(),
-    setSpending: vi.fn(),
   },
 }))
 vi.mock('../providers/service', () => ({
   providers: { profiles: vi.fn(), profile: vi.fn() },
-}))
-vi.mock('../dispatch/service', () => ({
-  providerDispatches: {
-    list: vi.fn(),
-    get: vi.fn(),
-    claim: vi.fn(),
-    release: vi.fn(),
-  },
 }))
 const identity = (id = 'owner'): AuthState => ({
   user: {
@@ -172,12 +76,6 @@ beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(fleet.context).mockResolvedValue(fleetContext('DRIVER_TAKE'))
   vi.mocked(fleet.services).mockResolvedValue(fleetPage())
-  vi.mocked(fleet.spending).mockResolvedValue({ enabled: false, revision: '0' })
-  vi.mocked(fleet.setSpending).mockResolvedValue({
-    enabled: true,
-    revision: '1',
-    requestId: 'receipt',
-  })
   const profile = {
     id: 'provider',
     name: 'Flotilla sintética',
@@ -195,94 +93,36 @@ beforeEach(() => {
     totalPages: 1,
   })
   vi.mocked(providers.profile).mockResolvedValue(profile)
-  vi.mocked(providerDispatches.list).mockResolvedValue({
-    items: [],
-    page: 1,
-    pageSize: 20,
-    total: 0,
-    totalPages: 1,
-  })
 })
-it.each(['DRIVER_TAKE', 'PAUSED'] as OperationMode[])(
-  '%s: old deep link reads only own segments, never operational projection',
-  async (mode) => {
-    vi.mocked(fleet.context).mockResolvedValue(fleetContext(mode))
-    render(
-      wrap(
-        <Routes>
-          <Route path="/services/:id" element={<ProviderServiceDetail />} />
-        </Routes>,
-        'owner',
-        '/services/dispatch?providerId=provider',
-      ),
-    )
-    expect(await screen.findByText('MDQ-SYNTHETIC')).toBeInTheDocument()
-    expect(screen.getAllByText('No disponible')).toHaveLength(2)
-    expect(
-      screen.queryByRole('button', {
-        name: /TOMAR|LIBERAR|ENTREGADO|ASIGNAR|incidencia/i,
-      }),
-    ).not.toBeInTheDocument()
-    expect(providerDispatches.get).not.toHaveBeenCalled()
-    expect(fleet.services).toHaveBeenCalledWith(
-      'provider',
-      {},
-      undefined,
-      'dispatch',
-      expect.any(AbortSignal),
-    )
-  },
-)
 it.each([401, 403, 404, 500, 0])(
   'context failure %i never authorizes legacy or history',
   async (status) => {
     vi.mocked(fleet.context).mockRejectedValue(
       new ApiError(status, 'Contexto no disponible'),
     )
-    render(wrap(<ProviderServicesPage />))
+    render(
+      wrap(
+        <FleetGate providerId="provider">
+          {() => <FleetHistory providerId="provider" />}
+        </FleetGate>,
+      ),
+    )
     await screen.findByText('Contexto no disponible')
-    expect(providerDispatches.list).not.toHaveBeenCalled()
     expect(fleet.services).not.toHaveBeenCalled()
   },
 )
-it('ADMIN_DISPATCH preserves the historical list; DRAINING cannot claim even if capability is inconsistent', async () => {
-  vi.mocked(fleet.context).mockResolvedValue(fleetContext())
-  render(wrap(<ProviderServicesPage />))
-  await waitFor(() => expect(providerDispatches.list).toHaveBeenCalled())
-  expect(fleet.services).not.toHaveBeenCalled()
-  const draining = fleetContext('DRAINING')
-  draining.capabilities.canClaim = true
-  expect(allows(draining, 'canClaim')).toBe(false)
-  expect(allows(draining, 'canRelease')).toBe(true)
-})
-it('DRAINING removes the claim button while retaining authorized historical reads', async () => {
-  vi.mocked(fleet.context).mockResolvedValue(fleetContext('DRAINING'))
-  vi.mocked(providerDispatches.list).mockResolvedValue({
-    items: [
-      {
-        ...dispatchFixture,
-        access: 'OFFER',
-        status: 'OPEN',
-        claimedByMe: false,
-      },
-    ],
-    page: 1,
-    pageSize: 20,
-    total: 1,
-    totalPages: 1,
-  })
-  render(wrap(<ProviderServicesPage />))
-  await screen.findByRole('link', { name: /Ver detalle/ })
-  expect(
-    screen.queryByRole('button', { name: /TOMAR/ }),
-  ).not.toBeInTheDocument()
-})
-it.each([
-  'ADMIN_DISPATCH',
-  'DRAINING',
-  'DRIVER_TAKE',
-  'PAUSED',
-] as OperationMode[])(
+it.each(['ADMIN_DISPATCH', 'DRAINING', 'UNKNOWN'])(
+  'retired or unknown mode %s authorizes nothing even with true capabilities',
+  (mode) => {
+    const context = {
+      ...fleetContext(),
+      operationMode: mode,
+    } as unknown as ReturnType<typeof fleetContext>
+    expect(allows(context, 'canManageResources')).toBe(false)
+    expect(allows(context, 'canObserveServices')).toBe(false)
+  },
+)
+it.each(['DRIVER_TAKE', 'PAUSED'] as OperationMode[])(
   '%s respects every server capability and fails closed without context',
   (mode) => {
     const context = fleetContext(mode)
@@ -312,7 +152,6 @@ it('detail renders multiple own segments, null snapshots and no unexpected priva
   expect(screen.getAllByRole('article')).toHaveLength(2)
   expect(screen.queryByText(/SECRET/)).not.toBeInTheDocument()
   expect(screen.getAllByText('No disponible')).toHaveLength(4)
-  expect(providerDispatches.get).not.toHaveBeenCalled()
 })
 it('retains filters for cursor, deduplicates assignments and resets on changed filters', async () => {
   vi.mocked(fleet.services).mockImplementation(async (_p, filters, token) =>
@@ -396,6 +235,16 @@ it('late responses from a prior provider or account never appear', async () => {
       .every((q) => q.queryKey[1] === 'other-owner'),
   ).toBe(true)
 })
+it('the mode notice names the mode for people, without wire values or revisions', async () => {
+  vi.mocked(fleet.context).mockResolvedValue(fleetContext('PAUSED'))
+  render(
+    wrap(<FleetGate providerId="provider">{() => <p>Contenido</p>}</FleetGate>),
+  )
+  await screen.findByText('Contenido')
+  const notice = screen.getByText(/Modo de operación:/)
+  expect(notice).toHaveTextContent('Modo de operación: En pausa')
+  expect(notice).not.toHaveTextContent(/PAUSED|Revisión/)
+})
 it('membership revocation after context success removes private history and never falls back', async () => {
   render(
     wrap(
@@ -416,89 +265,4 @@ it('membership revocation after context success removes private history and neve
       queryKey: ['fleet', 'owner', 'provider', 'services'],
     }),
   ).toEqual([])
-})
-it.each([false, true])(
-  'spending %s requires explicit confirmation and sends exact revision',
-  async (enabled) => {
-    vi.mocked(fleet.spending).mockResolvedValue({
-      enabled,
-      revision: '9007199254740993',
-    })
-    render(wrap(<SpendingEditor providerId="provider" driverId="driver" />))
-    fireEvent.click(
-      await screen.findByRole('button', {
-        name: enabled ? 'Revocar gasto' : 'Habilitar gasto',
-      }),
-    )
-    expect(fleet.setSpending).not.toHaveBeenCalled()
-    await userEvent.click(
-      within(screen.getByRole('dialog')).getByRole('button', {
-        name: 'Confirmar',
-      }),
-    )
-    await waitFor(() =>
-      expect(fleet.setSpending).toHaveBeenCalledWith('provider', 'driver', {
-        requestId: expect.any(String),
-        expectedRevision: '9007199254740993',
-        enabled: !enabled,
-      }),
-    )
-  },
-)
-it('lost spending response survives remount and repeats only the original body', async () => {
-  vi.mocked(fleet.setSpending)
-    .mockRejectedValueOnce(new ApiError(0, 'Sin respuesta'))
-    .mockResolvedValue({ enabled: true, revision: '1' })
-  const view = render(
-    wrap(<SpendingEditor providerId="provider" driverId="driver" />),
-  )
-  fireEvent.click(
-    await screen.findByRole('button', { name: 'Habilitar gasto' }),
-  )
-  fireEvent.click(
-    within(screen.getByRole('dialog')).getByRole('button', {
-      name: 'Confirmar',
-    }),
-  )
-  await screen.findByRole('button', { name: 'Recuperar comando pendiente' })
-  const original = vi.mocked(fleet.setSpending).mock.calls[0][2]
-  view.unmount()
-  vi.mocked(fleet.spending).mockResolvedValue({ enabled: true, revision: '99' })
-  render(wrap(<SpendingEditor providerId="provider" driverId="driver" />))
-  await waitFor(() =>
-    expect(
-      screen.getByRole('button', { name: 'Recuperar comando pendiente' }),
-    ).toBeEnabled(),
-  )
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Recuperar comando pendiente' }),
-  )
-  fireEvent.click(
-    within(screen.getByRole('dialog')).getByRole('button', {
-      name: 'Confirmar',
-    }),
-  )
-  await waitFor(() => expect(fleet.setSpending).toHaveBeenCalledTimes(2))
-  expect(vi.mocked(fleet.setSpending).mock.calls[1][2]).toEqual(original)
-})
-it('revision conflict rereads state, closes confirmation and requires new explicit review', async () => {
-  vi.mocked(fleet.setSpending).mockRejectedValueOnce(
-    new ApiError(409, 'Cambió', 'REVISION_CONFLICT'),
-  )
-  vi.mocked(fleet.spending)
-    .mockResolvedValueOnce({ enabled: false, revision: '0' })
-    .mockResolvedValue({ enabled: true, revision: '2' })
-  render(wrap(<SpendingEditor providerId="provider" driverId="driver" />))
-  fireEvent.click(
-    await screen.findByRole('button', { name: 'Habilitar gasto' }),
-  )
-  fireEvent.click(
-    within(screen.getByRole('dialog')).getByRole('button', {
-      name: 'Confirmar',
-    }),
-  )
-  await screen.findByRole('button', { name: 'Revocar gasto' })
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  expect(screen.getByText(/La revisión cambió/)).toBeInTheDocument()
-  expect(fleet.setSpending).toHaveBeenCalledTimes(1)
 })

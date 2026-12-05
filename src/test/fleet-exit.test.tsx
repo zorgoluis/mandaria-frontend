@@ -566,7 +566,9 @@ it('COMPLETED receipt survives the expected ex-driver context404 without restori
       name: 'Confirmar',
     }),
   )
-  await screen.findByText(/El acceso cambió/)
+  // The owner's session is intact: no re-authentication is asked for.
+  await screen.findByText(/el conductor ya no pertenece a esta flotilla/)
+  expect(screen.queryByText(/El acceso cambió/)).not.toBeInTheDocument()
   expect(
     screen.getByRole('link', { name: 'Consultar salida actual' }),
   ).toHaveAttribute(

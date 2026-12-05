@@ -244,9 +244,13 @@ describe('auth and permissions UX', () => {
       'Dashboard',
       'Representación legal',
       'Mi proveedor',
+      'Salidas de flotilla',
       'Verificación documental',
-      'Servicios',
+      'Envíos de mi flotilla',
       'Créditos',
+      'Analítico',
+      'Repartidores',
+      'Vehículos',
       'Mi perfil',
     ])
     expect(providers.list).not.toHaveBeenCalled()

@@ -1,3 +1,59 @@
+## 2026-12-04 — Portal de desarrolladores con el contrato B2B 1.19.0 (comprobaciones nuevas)
+
+Rama `chore/sync-public-b2b-portal` sin confirmar, copiada desde el árbol de `feat/b2b-pickup-ready-public` del backend (PR 82).
+
+| Comprobación | Resultado |
+| --- | --- |
+| `node scripts/sync-public-b2b.mjs --check --backend ../mandaria-backend` | PASS |
+| `npx vitest run src/test/developers.test.tsx` | 25/25 (primera corrida 23/25: conteo fijo de 20 operaciones) |
+| `node --test --test-isolation=none scripts/b2b-integrator-package.test.mjs scripts/check-developers-entry.test.mjs` | 10/10 (primera corrida 8/10: conteo fijo y enlaces de la guía a documentos internos del backend, corregidos en el PR 82) |
+| `npm run lint` | PASS |
+| `npx vitest run` | 1889/1889, 100 archivos |
+
+No ejecutado: tipos y build, revisión en navegador del portal, despliegue.
+
+## 2026-12-03 — Retiro del despacho del dueño (comprobaciones nuevas)
+
+Rama `feat/retire-owner-dispatch`, verificada antes del commit 259ad8d. `npx tsc --noEmit -p tsconfig.app.json` y `-p tsconfig.test.json`, `npm run lint` y `npm run build` PASS (se mantiene el aviso previo de chunks grandes). `npm run test`: 100 archivos, 1888/1889 en la primera corrida; el fallo era la lista esperada del menú del dueño en `flows.test.tsx`, que aún incluía «Servicios». Corregida la expectativa, la suite completa se repitió: **1889/1889**, 100 archivos.
+
+El total bajó respecto a la corrida del 2026-12-03 anterior (2022) porque se eliminaron las pruebas de las pantallas retiradas (servicios del dueño, asignación, gasto, recuperación de avances del dueño). Pruebas nuevas o reescritas: modos retirados o desconocidos no autorizan nada; `/services` muestra 404; pausar una flotilla con trabajo en curso; el servicio de despachos solo expone `adminDispatches`; el contexto del dueño no tiene rutas de gasto.
+
+No ejecutado: revisión en navegador a 1440/820/390, sesión real contra el backend nuevo.
+
+## 2026-12-03 — Corrección de hallazgos de la fase 5 (comprobaciones nuevas)
+
+Rama `docs/fleet-phase5-journey`, sin commit. `npm run lint`, `npm run typecheck:test` y `npm run build` PASS (se mantiene el aviso previo de chunks grandes). `npm run test`: **2022/2022**, cero fallos.
+
+Pruebas nuevas en `fleet.test.tsx` (2): la franja nombra el modo sin valor técnico ni revisión; en toma directa el panel de gasto muestra la explicación, sin botones y sin consultar la autorización. Ajustada en `fleet-exit.test.tsx`: tras una baja completada con 404 de afiliación se muestra el aviso de desvinculación y no «El acceso cambió». No ejecutado: navegador, anchos 1440/820/390.
+
+## 2026-12-02 — Fase 5 de flotilla: recorrido como dueño en navegador (comprobación nueva)
+
+`QA` dac592c en Vite local contra una instancia sintética aislada del backend. Como PROVIDER_ADMIN: activación por invitación, inicio de sesión, invitación de conductor, alta de unidad, activación y emparejamiento, analítico (1 viaje, 60.00 MXN, 5 créditos, saldo 95; tras la baja «Ya no está en la flotilla») y baja del conductor. PASS. Ancho de ventana 647 a 1024 px, sin revisión formal a 1440/820/390.
+
+No ejecutado: sesión de SUPER_ADMIN, carga de archivos, lint, build y pruebas (sin cambios de código).
+
+## 2026-12-02 — Modo de operación de la flotilla (SUPER_ADMIN): comprobaciones nuevas
+
+Rama `feat/admin-fleet-operation-mode` desde `QA`, sin commit. `npm run lint`, `npm run typecheck:test` y `npm run build` PASS; se mantiene el aviso previo de chunks grandes.
+
+`npm run test`: **2011/2011**, cero fallos. Nuevas: `fleet-admin-mode.test.tsx` (4): lectura y botones según `allowedModes`; cuerpo exacto del `PUT` con la revisión como cadena y confirmación previa; rechazo `DRIVER_BUSY` con su mensaje y relectura; modo desconocido sin acciones y panel ausente para otros roles. La suite completa corrió antes de un ajuste de tipos en ese archivo de prueba; después se repitieron `typecheck:test`, eslint de los archivos tocados y el archivo nuevo (4/4).
+
+Tras incorporar `QA` (con el PR 54 ya fusionado) se repitieron `npm run lint`, `npm run typecheck:test` y `npm run build`, PASS, y `npm run test`: **2020/2020 en 103 archivos**.
+
+No ejecutado: revisión en navegador a 1440/820/390 px y prueba contra un backend real.
+
+## 2026-12-02 — Gestión del dueño de flotilla (fase 4)
+
+| Comprobación | Resultado |
+|---|---|
+| `npm run lint` | PASS |
+| `npm run typecheck:test` | PASS |
+| `npm run build` | PASS |
+| `npm run test` | 2016/2016 en 102 archivos |
+| Prettier de archivos tocados | PASS |
+| Navegador a 1440/820/390 | No ejecutado |
+| Contra backend real | No ejecutado |
+
 ## 2026-11-30 — «Comprar» sin regreso en administración: comprobaciones nuevas
 
 Rama `feat/admin-comprar-no-return` desde `main` `8b5021e`. `npm run lint`, `npm run typecheck:test` y `npm run build` PASS; se mantiene el aviso previo de chunks grandes. Prettier `--check` de los archivos tocados y `git diff --check` PASS.

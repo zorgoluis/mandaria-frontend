@@ -1,4 +1,5 @@
 import { ReportsPage } from '../admin-reports/page'
+import { ProviderAnalyticsPage } from '../provider-analytics/page'
 import { IndependentRecovery } from '../driver-portal/recovery'
 import { ReceptionPage } from '../driver-portal/reception'
 import { AssistancePage } from '../assistance/pages'
@@ -107,7 +108,6 @@ import {
 } from '../driver-portal/pages'
 import { InvitationsPage } from '../invitations/pages'
 import { ActivateAccount } from '../auth/ActivateAccount'
-import { ProviderServicesPage, ProviderServiceDetail } from '../dispatch/pages'
 import { AdminDispatchesPage, AdminDispatchDetail } from '../dispatch/admin'
 import {
   CreditPoliciesPage,
@@ -487,16 +487,16 @@ export function App() {
               }
             />
             <Route path="provider/credits" element={<MyCreditsPage />} />
-            {/* V1.7: provider dispatch claiming is PROVIDER_ADMIN only (backend enforces it too). */}
+            {/* Fleet contract 2.0.0: the owner reads what its own fleet did. */}
+            <Route
+              path="provider/analytics"
+              element={<ProviderAnalyticsPage />}
+            />
+            {/* Fleet contract 2.0.0: the owner observes; its drivers take the services from the app. */}
             <Route path="fleet-services" element={<FleetServicesPage />} />
             <Route
               path="fleet-services/:id"
               element={<FleetServicesPage key={location.pathname} />}
-            />
-            <Route path="services" element={<ProviderServicesPage />} />
-            <Route
-              path="services/:id"
-              element={<ProviderServiceDetail key={location.pathname} />}
             />
           </Route>
           <Route path="403" element={<ErrorPage code={403} />} />

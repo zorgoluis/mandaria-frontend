@@ -13,14 +13,6 @@ export const candidateStatusLabels: Record<CandidateStatus, string> = {
   CLAIMED: 'Tomado',
   RELEASED: 'Liberado',
 }
-/** Presets only fill the free-text reason the DTO accepts (3-500 characters). */
-export const releaseReasons = [
-  'Sin repartidor disponible',
-  'Problema con vehículo',
-  'No puedo cubrir el servicio',
-] as const
-export const OTHER_REASON = 'Otro'
-
 /** Remaining claim window. The countdown is informative: the backend decides expiration. */
 export function remaining(expiresAt: string, now: number) {
   const ms = Date.parse(expiresAt) - now
@@ -33,25 +25,6 @@ export function remaining(expiresAt: string, now: number) {
   return hours
     ? `${hours}:${two(minutes)}:${two(seconds)}`
     : `${minutes}:${two(seconds)}`
-}
-
-/** Why a provider only sees a summary, derived from real fields (no invented states). */
-export function summaryReason(dispatch: {
-  status: DispatchStatus
-  claimedByMe: boolean
-  myCandidate: { status: CandidateStatus } | null
-}) {
-  if (dispatch.myCandidate?.status === 'RELEASED')
-    return 'Tu proveedor liberó este servicio y no puede volver a tomarlo.'
-  if (dispatch.status === 'CLAIMED' && !dispatch.claimedByMe)
-    return 'Este servicio fue tomado por otro proveedor.'
-  if (dispatch.status === 'EXPIRED')
-    return 'El tiempo para tomar este servicio terminó.'
-  if (dispatch.status === 'CANCELLED')
-    return 'La solicitud fue cancelada; el servicio ya no está disponible.'
-  if (dispatch.status === 'DELIVERED')
-    return 'Este servicio ya fue entregado por otro proveedor.'
-  return 'El detalle de este servicio no está disponible para tu proveedor.'
 }
 
 /** Dispatch cancellationReason is a backend code; never render it raw. */

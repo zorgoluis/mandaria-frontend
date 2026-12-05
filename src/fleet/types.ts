@@ -1,29 +1,29 @@
-export type OperationMode =
-  'ADMIN_DISPATCH' | 'DRAINING' | 'DRIVER_TAKE' | 'PAUSED'
+/** Fleet contract 2.0.0: ADMIN_DISPATCH and DRAINING were retired with the owner dispatch. */
+export type OperationMode = 'DRIVER_TAKE' | 'PAUSED'
 export interface OperationContext {
   operationMode: OperationMode
   revision: string
-  capabilities: Record<
-    | 'canManageResources'
-    | 'canObserveServices'
-    | 'canClaim'
-    | 'canAssign'
-    | 'canReassign'
-    | 'canRelease'
-    | 'canDeliver'
-    | 'canMutateIncidents',
-    boolean
-  >
+  /** The owner manages drivers, vehicles and balance and observes; it never operates services. */
+  capabilities: Record<'canManageResources' | 'canObserveServices', boolean>
 }
-export interface Spending {
-  enabled: boolean
+/** SUPER_ADMIN: GET /admin/providers/:id/fleet-operation-mode. */
+export interface AdminOperationMode {
+  operationMode: OperationMode
   revision: string
-  requestId?: string
+  updatedAt: string | null
+  /** Transitions the server accepts from the current mode. */
+  allowedModes: OperationMode[]
+  /** Work in progress that makes the server refuse some transitions (DRIVER_BUSY). */
+  inProgress: {
+    claimedDispatches: number
+    activeAssignments: number
+    openIncidents: number
+  }
 }
-export interface SpendingCommand {
+export interface OperationModeCommand {
   requestId: string
   expectedRevision: string
-  enabled: boolean
+  mode: OperationMode
 }
 export interface FleetFilters {
   from?: string

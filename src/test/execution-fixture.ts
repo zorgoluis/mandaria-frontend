@@ -3,8 +3,8 @@ import type {
   ExecutionDetail,
   IncidentDetail,
 } from '../execution/types'
-import type { ProviderDispatch } from '../dispatch/types'
-export const dispatchFixture: ProviderDispatch = {
+/** Owner-style dispatch projection, kept only as a historical fixture shape. */
+export const dispatchFixture = {
   trackingMode: null,
   id: 'dispatch',
   status: 'CLAIMED',

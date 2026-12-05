@@ -181,13 +181,17 @@ export function AdminLayout() {
               label: 'Asistencia y conciliación',
               icon: BadgeCheck,
             },
-            { to: '/services', label: 'Servicios', icon: Send },
             {
               to: '/fleet-services',
               label: 'Envíos de mi flotilla',
               icon: Send,
             },
             { to: '/provider/credits', label: 'Créditos', icon: Coins },
+            {
+              to: '/provider/analytics',
+              label: 'Analítico',
+              icon: ReceiptText,
+            },
           ]
         : []),
     ...(admin || user?.role === 'PROVIDER_ADMIN'
@@ -312,6 +316,15 @@ export function AdminLayout() {
           {links
             .filter(
               (link) =>
+                // Fleet contract 2.0.0: the owner manages its drivers and units again.
+                (user?.role === 'PROVIDER_ADMIN' &&
+                  [
+                    '/drivers',
+                    '/vehicles',
+                    '/invitations',
+                    '/fleet-exits',
+                    '/fleet-services',
+                  ].includes(link.to)) ||
                 ![
                   '/providers',
                   '/drivers',

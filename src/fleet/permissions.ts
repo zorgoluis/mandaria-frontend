@@ -1,29 +1,13 @@
 import { createContext, useContext } from 'react'
 import type { OperationContext } from './types'
 export const FleetContext = createContext<OperationContext | null>(null)
+/** Unknown modes grant nothing; in both known modes the owner only manages and observes. */
 export function allows(
   context: OperationContext | null,
   capability: keyof OperationContext['capabilities'],
 ) {
-  if (
-    !context ||
-    !['ADMIN_DISPATCH', 'DRAINING', 'DRIVER_TAKE', 'PAUSED'].includes(
-      context.operationMode,
-    )
-  )
+  if (!context || !['DRIVER_TAKE', 'PAUSED'].includes(context.operationMode))
     return false
-  if (
-    capability !== 'canManageResources' &&
-    capability !== 'canObserveServices'
-  ) {
-    if (
-      context.operationMode === 'DRIVER_TAKE' ||
-      context.operationMode === 'PAUSED'
-    )
-      return false
-    if (capability === 'canClaim' && context.operationMode === 'DRAINING')
-      return false
-  }
   return context.capabilities[capability] === true
 }
 export function useFleetPermission(

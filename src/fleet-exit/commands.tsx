@@ -35,10 +35,13 @@ export function ExitCommands({
     [busy, setBusy] = useState(false),
     [broken, setBroken] = useState(false),
     [denied, setDenied] = useState(false),
+    // 'ended': the affiliation is gone but the session is intact; 'access': authority changed.
+    [denial, setDenial] = useState<'ended' | 'access' | null>(null),
     [action, setAction] = useState<'retry' | 'close' | null>(null),
     [cooldown, setCooldown] = useState(false)
   const deny = useCallback((endedContext = false) => {
     setDenied(true)
+    setDenial((d) => (endedContext && d !== 'access' ? 'ended' : 'access'))
     setDraft(null)
     setReceipt((r) =>
       r?.redacted ||
@@ -319,10 +322,19 @@ export function ExitCommands({
         )}
       </section>
       {denied ? (
-        <p role="alert">
-          El acceso cambió. Se retiraron los datos privados. Conserva el intento
-          y reautentica la misma cuenta.
-        </p>
+        denial === 'ended' ? (
+          <p role="status">
+            {receipt?.receipt?.status === 'APPLIED' &&
+            receipt.receipt.exitStatus === 'COMPLETED'
+              ? 'La desvinculación se completó: el conductor ya no pertenece a esta flotilla. Tu sesión sigue vigente.'
+              : 'No hay una afiliación vigente con este conductor en la flotilla. No se muestran sus datos privados.'}
+          </p>
+        ) : (
+          <p role="alert">
+            El acceso cambió. Se retiraron los datos privados. Conserva el
+            intento y reautentica la misma cuenta.
+          </p>
+        )
       ) : (
         children
       )}

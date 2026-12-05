@@ -1,15 +1,9 @@
 import type { DispatchSearch } from '../dispatch/search'
-import type { CollectionInstructions } from '../collection-instructions/types'
-import type { ExecutionFields } from '../execution/types'
 import type {
   GoodsPaymentMode,
   PackageCategory,
 } from '../delivery-requests/types'
 import type { ServiceType } from '../pricing/types'
-import type {
-  AssignmentDriver,
-  AssignmentVehicle,
-} from '../delivery-assignments/types'
 
 // Mandaria Backend OpenAPI 1.7.0: dispatch.dto.ts, dispatch.responses.ts, dispatch-policy.ts
 // and dispatch.select.ts (providerDispatchView / adminDispatchView).
@@ -78,51 +72,6 @@ export interface DispatchService {
   deliveryRequestPublicId?: string
   externalReference?: string | null
 }
-export interface MyCandidate {
-  status: CandidateStatus
-  offeredAt: string
-  claimedAt: string | null
-  releasedAt: string | null
-  releaseReason: string | null
-}
-/** providerDispatchView returns a summary, not the complete history row. */
-export interface DispatchAssignmentSummary {
-  id: string
-  mode: 'FLEET' | 'INDEPENDENT'
-  assignedAt: string
-  assignedByUserId: string | null
-  driver: AssignmentDriver
-  vehicle: AssignmentVehicle & { plate: string | null }
-}
-export interface ProviderDispatch extends ExecutionFields {
-  search?: DispatchSearch
-  collectionInstructions?: CollectionInstructions
-  id: string
-  status: DispatchStatus
-  access: DispatchAccess
-  serviceType: ServiceType
-  serviceZone: { code: string; name: string }
-  openedAt: string
-  expiresAt: string
-  claimedByMe: boolean
-  claimedAt: string | null
-  cancelledAt: string | null
-  myCandidate: MyCandidate | null
-  service: DispatchService | null
-  /** V1.8: who executes the service. Only the claim owner sees it; null while unassigned. */
-  assignment: DispatchAssignmentSummary | null
-  /** Derived by the backend from claimedAt + TTL. Never computed here, never auto-released. */
-  assignmentDeadline: string | null
-  assignmentOverdue: boolean
-  /**
-   * V1.10: Mandaria credits this service costs my provider, frozen when the Dispatch opened.
-   * Credits are not money: they never mix with deliveryFee or goods. null = opened before credit
-   * snapshots existed, so no cost was recorded — which is not zero.
-   */
-  creditCost: number | null
-  /** V1.11: when my provider confirmed the delivery. null unless DELIVERED and I own the claim. */
-  deliveredAt: string | null
-}
 export interface AdminDispatchCandidate {
   provider: { id: string; name: string; code: string }
   status: CandidateStatus
@@ -188,12 +137,6 @@ export interface DispatchCreditSnapshot {
   appliedRangeMaxDistanceMeters: number | null
   credits: number
   createdAt: string
-}
-export interface ProviderDispatchFilters {
-  page?: number
-  pageSize?: number
-  view?: DispatchView
-  status?: string
 }
 export interface AdminDispatchFilters {
   page?: number

@@ -1,9 +1,8 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-import { adminDispatches, providerDispatches } from '../dispatch/service'
+import { adminDispatches } from '../dispatch/service'
 import { normalizeError } from '../services/errors'
-import { remaining, summaryReason } from '../dispatch/format'
+import { remaining } from '../dispatch/format'
 
-const A = '11111111-1111-4111-8111-111111111111'
 const ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1'
 beforeEach(() => {
   vi.restoreAllMocks()
@@ -21,36 +20,9 @@ const calls = (fetcher: { mock: { calls: unknown[][] } }) =>
     }
   })
 
-it('uses the real provider dispatch endpoints; claim has no body', async () => {
-  const fetcher = vi
-    .spyOn(globalThis, 'fetch')
-    .mockImplementation(async () => new Response('{}', { status: 200 }))
-  await providerDispatches.list(A, { page: 2, pageSize: 20, view: 'AVAILABLE' })
-  await providerDispatches.get(A, ID)
-  await providerDispatches.claim(A, ID)
-  await providerDispatches.release(A, ID, 'Sin repartidor disponible')
-  const [list, get, claim, release] = calls(fetcher)
-  expect(list).toEqual({
-    path: '/api/v1/provider/dispatches',
-    query: { page: '2', pageSize: '20', view: 'AVAILABLE', providerId: A },
-    method: 'GET',
-    body: undefined,
-  })
-  expect(get).toMatchObject({
-    path: `/api/v1/provider/dispatches/${ID}`,
-    query: { providerId: A },
-  })
-  expect(claim).toEqual({
-    path: `/api/v1/provider/dispatches/${ID}/claim`,
-    query: { providerId: A },
-    method: 'POST',
-    body: undefined,
-  })
-  expect(release).toMatchObject({
-    path: `/api/v1/provider/dispatches/${ID}/release`,
-    method: 'POST',
-    body: { reason: 'Sin repartidor disponible' },
-  })
+it('has no owner dispatch client: the fleet drivers take from the app', async () => {
+  const service = await import('../dispatch/service')
+  expect(Object.keys(service)).toEqual(['adminDispatches'])
 })
 
 it('uses the read-only admin dispatch endpoints', async () => {
@@ -95,7 +67,7 @@ it.each([
       { status: 409 },
     ),
   )
-  const error = await providerDispatches.claim(A, ID).catch((e: unknown) => e)
+  const error = await adminDispatches.get(ID).catch((e: unknown) => e)
   expect(error).toMatchObject({ status: 409, code })
   expect((error as Error).message).toContain(text)
   expect((error as Error).message).not.toContain('provider')
@@ -110,24 +82,10 @@ it('keeps 404 and generic errors safe', () => {
   )
 })
 
-it('formats the countdown and summary reasons from real fields only', () => {
+it('formats the countdown from real fields only', () => {
   const now = Date.parse('2026-09-16T12:00:00Z')
   expect(remaining('2026-09-16T12:08:05Z', now)).toBe('8:05')
   expect(remaining('2026-09-16T13:00:01Z', now)).toBe('1:00:01')
   expect(remaining('2026-09-16T12:00:00Z', now)).toBeNull()
   expect(remaining('not a date', now)).toBeNull()
-  expect(
-    summaryReason({
-      status: 'EXPIRED',
-      claimedByMe: false,
-      myCandidate: { status: 'OFFERED' },
-    }),
-  ).toContain('terminó')
-  expect(
-    summaryReason({
-      status: 'CLAIMED',
-      claimedByMe: false,
-      myCandidate: { status: 'OFFERED' },
-    }),
-  ).toContain('otro proveedor')
 })

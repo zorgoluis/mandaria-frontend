@@ -34,14 +34,10 @@ import {
   detailFixture,
   executionFixture,
   incidentFixture,
-  dispatchFixture,
 } from './execution-fixture'
 import { ApiError, normalizeError } from '../services/errors'
 import { DetailedPayment } from '../execution/payment'
 import { collectionFixture } from './collection-fixture'
-import { canDeliver, canRelease, isClaimOwner } from '../dispatch/rules'
-import type { ProviderDispatch } from '../dispatch/types'
-import type { DeliveryAssignment } from '../delivery-assignments/types'
 vi.mock('../execution/service', async (original) => ({
   ...(await original<typeof import('../execution/service')>()),
   executionApi: {
@@ -52,15 +48,10 @@ vi.mock('../execution/service', async (original) => ({
     candidates: vi.fn(),
     attempt: vi.fn(),
     driverAttempt: vi.fn(),
-    providerAttempt: vi.fn(),
   },
 }))
 vi.mock('../providers/service', () => ({ providers: { members: vi.fn() } }))
-const scope: Scope = {
-  surface: 'provider',
-  dispatchId: 'dispatch',
-  providerId: 'provider-A',
-}
+const scope: Scope = { surface: 'admin', dispatchId: 'dispatch' }
 function mount(
   children: ReactNode,
   role = 'PROVIDER_ADMIN',
@@ -155,7 +146,7 @@ beforeEach(() => {
   })
 })
 it.each([null, ...phases])(
-  'provider only reads phase %s even with stale ADVANCE permission',
+  'admin only reads phase %s even with stale ADVANCE permission',
   async (phase) => {
     vi.mocked(executionApi.detail).mockResolvedValue({
       ...detailFixture,
@@ -165,7 +156,7 @@ it.each([null, ...phases])(
         allowedActions: ['ADVANCE', 'DELIVER'],
       },
     })
-    mount(<ExecutionPanel scope={scope} />)
+    mount(<ExecutionPanel scope={scope} />, 'SUPER_ADMIN')
     await screen.findByText('Progreso de ejecución')
     expect(
       screen.queryByRole('button', { name: /Registrar:|ENTREGADO/ }),
@@ -174,7 +165,7 @@ it.each([null, ...phases])(
   },
 )
 it('lists server actor/source/time and paginates without manufacturing phases', async () => {
-  mount(<ExecutionPanel scope={scope} />)
+  mount(<ExecutionPanel scope={scope} />, 'SUPER_ADMIN')
   expect(await screen.findByText('Aviso por teléfono')).toBeInTheDocument()
   expect(screen.getByText(/synthetic-operator/)).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
@@ -245,26 +236,16 @@ it('an open incident blocks progress and delivery while retaining custody', asyn
     ...detailFixture,
     execution,
   })
-  mount(<ExecutionPanel scope={scope} />)
+  mount(<ExecutionPanel scope={scope} />, 'SUPER_ADMIN')
   expect(
     await screen.findByText(/Custodia y recursos siguen retenidos/),
   ).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: /Registrar:/ })).toBeNull()
   expect(
-    canDeliver(
-      {
-        ...dispatchFixture,
-        execution,
-        access: 'OWNER',
-        status: 'CLAIMED',
-        claimedByMe: true,
-      },
-      { id: execution.activeAssignmentId } as DeliveryAssignment,
-    ),
-  ).toBe(false)
+    screen.queryByRole('button', { name: /Registrar:|Reportar incidencia/ }),
+  ).toBeNull()
 })
 it('reports DTO reason and detail with the current assignment and revision', async () => {
-  mount(<ExecutionPanel scope={scope} />)
+  mount(<ExecutionPanel scope={scope} />, 'SUPER_ADMIN')
   fireEvent.click(
     await screen.findByRole('button', { name: 'Reportar incidencia' }),
   )
@@ -291,35 +272,8 @@ it('reports DTO reason and detail with the current assignment and revision', asy
     ),
   )
 })
-it('does not grant the historical claimant rights after transfer', () => {
-  const returned = {
-    access: 'SUMMARY',
-    claimedByMe: true,
-    status: 'CLAIMED',
-    execution: undefined,
-  } as ProviderDispatch
-  expect(isClaimOwner(returned)).toBe(false)
-  expect(canRelease(returned)).toBe(false)
-  expect(canDeliver(returned, { id: 'old' } as DeliveryAssignment)).toBe(false)
-  const current = {
-    ...returned,
-    access: 'OWNER',
-    claimedByMe: false,
-    execution: {
-      ...executionFixture,
-      phase: 'AT_DROPOFF',
-      allowedActions: ['DELIVER'],
-    },
-  } as ProviderDispatch
-  expect(canDeliver(current, { id: 'old' } as DeliveryAssignment)).toBe(false)
-  expect(
-    canDeliver(current, {
-      id: executionFixture.activeAssignmentId,
-    } as DeliveryAssignment),
-  ).toBe(false)
-})
 it('retires operations after a refetch denies the previous executor', async () => {
-  mount(<ExecutionPanel scope={scope} />)
+  mount(<ExecutionPanel scope={scope} />, 'SUPER_ADMIN')
   await screen.findByRole('button', { name: 'Reportar incidencia' })
   vi.mocked(executionApi.detail).mockRejectedValue(
     new ApiError(403, 'Ya no eres el ejecutor vigente.'),
@@ -669,7 +623,7 @@ it('permits the contractual instruction only when collectionActionAllowed is tru
   expect(screen.queryByText(/Adelanto contractual/)).toBeNull()
 })
 it('does not discard an incident draft during background refresh', async () => {
-  mount(<ExecutionPanel scope={scope} />)
+  mount(<ExecutionPanel scope={scope} />, 'SUPER_ADMIN')
   fireEvent.click(
     await screen.findByRole('button', { name: 'Reportar incidencia' }),
   )

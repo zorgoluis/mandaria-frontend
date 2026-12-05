@@ -1,3 +1,102 @@
+## Estado actual — 2026-12-04: portal de desarrolladores sincronizado con el contrato B2B 1.19.0
+
+Solicitud del propietario: actualizar las copias del contrato B2B fuera del backend (pendiente del PR 82 de `mandaria-backend`, que publica `pickup-ready` y `courier-availability`). Rama `chore/sync-public-b2b-portal` desde `QA` b8655dd: commit 843bea8, subido; PR 58 hacia `QA` (https://github.com/zorgoluis/mandaria-frontend/pull/58), fusionado en `QA` (7dfb143) después de los PR 82 y 83 del backend.
+
+El portal (`public/developers/assets`) tenía el contrato 1.13.3 con 20 operaciones. Ahora 1.19.0 con 26: `delivery-code`, las tres de `pickup-reference`, `pickup-ready` y `courier-availability`; ninguna se retira. Cambios:
+
+- `scripts/sync-public-b2b.mjs`: las seis operaciones añadidas a la lista revisada.
+- Copiados con el guion: `openapi-b2b.json`, `B2B-PUBLIC-GUIDE.md`, `B2B-WEBHOOKS.md` y `manifest.json` (los ejemplos no cambian de contenido).
+- `scripts/b2b-public-boundary.json`: operaciones y 11 esquemas nuevos.
+- Pruebas: conteo de operaciones 20 → 26 en `b2b-integrator-package.test.mjs` y `developers.test.tsx`.
+- `docs/b2b-integrator-package/CHANGELOG.md`: entrada del 2026-12-04 para integradores.
+
+Requiere el PR 82 del backend: la guía copiada ya no enlaza documentos internos (corregido allí) y el contrato oculta `customers:link`. El aviso «Borrador para revisión — no enviado/no publicado» del manifiesto se conserva: la publicación en el servidor sigue siendo un paso aparte.
+
+Verificaciones en `VERIFICATION.md`.
+
+Pendientes: desplegar el portal junto con o después del backend.
+
+Registro de la fusión: rama `docs/record-b2b-merges`, commit 3528152; PR 59 hacia `QA` (https://github.com/zorgoluis/mandaria-frontend/pull/59), abierto sin fusionar.
+
+---
+
+## 2026-12-03: retiro del despacho del dueño y de `ADMIN_DISPATCH`
+
+Solicitud del propietario: «Ya acepté los PR, retira ADMIN_DISPATCH y el despacho del dueño», con retiro completo en backend, web y app; las flotillas existentes pasan a `PAUSED` y las nuevas operan en `DRIVER_TAKE`. Rama `feat/retire-owner-dispatch`: commit 259ad8d, subido; PR 57 hacia `QA` (https://github.com/zorgoluis/mandaria-frontend/pull/57), fusionado en `QA` (b8655dd). Backend: PR 79; app: PR 22.
+
+Cambios:
+- Eliminados: `src/dispatch/pages.tsx` (servicios del dueño), `src/fleet/spending.tsx`, `src/delivery-assignments/panel.tsx` y `use-assignments.ts`, `src/execution/historical-recovery.tsx` y `historical-store.ts`, con sus pruebas. Fuera del menú y de las rutas: «Servicios».
+- `dispatch` y `delivery-assignments` conservan solo lo que usa la auditoría de SUPER_ADMIN (`adminDispatches`, `adminAssignments.history`, insignias e historial).
+- Flotilla: dos modos y dos capacidades (`canManageResources`, `canObserveServices`); cualquier otro modo no autoriza nada. Panel de SUPER_ADMIN con «Los conductores toman por su cuenta» y «En pausa»; el aviso de trabajo en curso solo aparece al querer reactivar.
+- Ejecución: superficies `driver` y `admin`; el panel solo actúa para SUPER_ADMIN.
+
+Verificaciones de esta tarea: en `VERIFICATION.md` (tipos, lint, build y 1889/1889 pruebas).
+
+Pendientes: revisión en navegador; desplegar junto con el backend de la misma rama (la web anterior llamaría a rutas que ahora responden 404).
+
+## Estado actual — 2026-12-03: corrección de tres hallazgos de la fase 5 en la web del dueño
+
+Solicitud del propietario: «Sí, corrígelos» (hallazgos de la fase 5 de flotilla). Rama `docs/fleet-phase5-journey` desde `QA`: commit aee8973, subido; PR 56 hacia `QA` (https://github.com/zorgoluis/mandaria-frontend/pull/56), abierto sin fusionar. Versión del paquete sin cambio (1.13.0).
+
+Cambios:
+- Franja del proveedor (`src/fleet/gate.tsx`): ahora dice «Modo de operación: El dueño toma y asigna · Consultado: <fecha>». Ya no muestra el valor técnico del modo ni la revisión, y «Última actualización» pasó a «Consultado» porque la hora es la de la consulta. Los nombres de los modos se comparten con el panel de SUPER_ADMIN (`src/fleet/mode-names.ts`).
+- «Salidas de flotilla» (`src/fleet-exit/pages.tsx`): «Inicio de afiliación», «Solicitada» y «Completada» usan el formato de fecha común en lugar de ISO.
+- Ficha del conductor (`src/fleet/spending.tsx`): con la flotilla en toma directa (`DRIVER_TAKE`) el interruptor de gasto se sustituye por una explicación (cada toma se cubre con créditos de la flotilla; para cortar el gasto, suspender o dar de baja) y no se consulta la autorización. Corresponde a la decisión D10 del contrato de flotilla 2.0.0. En los demás modos el panel no cambia.
+- Baja del conductor (`src/fleet-exit/commands.tsx`): cuando la consulta de afiliación responde 404 porque el conductor ya salió, se informa «La desvinculación se completó: el conductor ya no pertenece a esta flotilla. Tu sesión sigue vigente.» (o «No hay una afiliación vigente…» si no hay recibo en pantalla). «El acceso cambió… reautentica» queda sólo para 401, 403 y 404 de otras consultas. Los datos privados se siguen retirando igual.
+
+Verificaciones de esta tarea: en `VERIFICATION.md`. No se revisó en navegador ni a 1440/820/390; son cambios de texto y de una rama condicional, cubiertos con pruebas de componentes.
+
+Pendientes: «Solicitada» en el enlace «Ver salida» y la fecha de los avisos siguen en ISO (no estaban entre los hallazgos); revisión visual; sesión de SUPER_ADMIN y carga de archivos desde la web.
+
+## Estado actual — 2026-12-02: fase 5 de flotilla, recorrido conjunto con la web del dueño (sin cambios de código)
+
+Solicitud: fase 5 del contrato de flotilla 2.0.0 (recorrido conjunto). Rama `docs/fleet-phase5-journey` desde `QA` (dac592c, con los PR 54 y 55 fusionados), sin commit. Detalle del entorno y de los pasos en la bitácora y `VERIFICATION.md` del backend.
+
+Recorrido en esta web, como dueño (PROVIDER_ADMIN) de una flotilla sintética contra una instancia local aislada: activación de cuenta por invitación, inicio de sesión, invitación de conductor, alta de unidad, activación y emparejamiento del conductor, analítico (antes y después de la baja) y baja del conductor desde «Salidas de flotilla». Todo PASS.
+
+Hallazgos en esta web (no corregidos):
+- Franja del proveedor: «Modo: ADMIN_DISPATCH · Revisión 0» sin traducir, y «Última actualización» con la hora de la consulta aunque el modo nunca cambió.
+- «Salidas de flotilla»: «Inicio de afiliación» en formato ISO.
+- Ficha del conductor: el panel «Gasto con créditos de la flotilla» sigue visible con la flotilla en toma directa y dice «Revocado», pero la toma directa no lo consulta.
+- Tras aplicar la baja, junto al recibo `APPLIED` aparece «El acceso cambió… reautentica la misma cuenta» aunque la sesión del dueño sigue válida.
+
+No ejecutado: la web como SUPER_ADMIN (incluido el panel «Modo de operación de la flotilla»), carga de imágenes documentales desde la web, revisión a 1440/820/390 y pruebas automáticas (no hubo cambios).
+
+## Estado actual — 2026-12-02: modo de operación de la flotilla en la ficha del proveedor (SUPER_ADMIN), en PR hacia QA
+
+Solicitud: pantalla de administración general para cambiar el modo de operación de una flotilla (contrato de flotilla 2.0.0 del backend). Sin ella no se podía pasar una flotilla a `DRIVER_TAKE` desde la web. Rama `feat/admin-fleet-operation-mode` desde `QA`: commit fab76b9, subido; PR 55 hacia `QA` (https://github.com/zorgoluis/mandaria-frontend/pull/55), abierto sin fusionar. La rama incorpora `QA` con el PR 54 (`feat/fleet-owner-web`) ya fusionado; el conflicto en esta bitácora y en `VERIFICATION.md` se resolvió conservando ambas entradas.
+
+Cambios:
+- Panel «Modo de operación de la flotilla» (`src/fleet/admin-mode.tsx`) en la ficha del proveedor (`/providers/:id`), sólo para proveedores `FLEET` y sólo para SUPER_ADMIN. Muestra el modo actual, el último cambio y el trabajo en curso (servicios reclamados, asignaciones activas, incidencias abiertas), y un botón por cada transición que el servidor declara en `allowedModes`. No calcula transiciones por su cuenta.
+- Cada cambio pide confirmación con sus consecuencias. La de «Activar toma directa» advierte que habilita la baja de conductores por el dueño y la salida voluntaria, que no se pueden deshacer.
+- Envía `PUT /admin/providers/:id/fleet-operation-mode` con `requestId` nuevo, la `expectedRevision` leída (cadena, sin pasar por número) y el modo. Tras aceptar o rechazar vuelve a leer el estado.
+- Mensajes propios para `DRIVER_BUSY`, `PROVIDER_MODE_CHANGED`, `REVISION_CONFLICT` y `FLEET_OPERATION_FORBIDDEN` en este panel; el texto general de `DRIVER_BUSY` (asignación) no cambió.
+- Depende de la ruta nueva del backend `GET /admin/providers/:id/fleet-operation-mode` (zorgoluis/mandaria-backend#74, sin fusionar). Con un backend sin esa ruta el panel muestra el error de lectura y no ofrece cambios.
+
+Verificaciones NUEVAS: lint, `typecheck:test` y build PASS; suite completa 2011/2011. No se revisó en navegador a 1440/820/390 ni contra un backend real.
+
+Pendientes: revisión visual; fusionar primero el PR 74 del backend.
+
+## Estado actual — 2026-12-02: gestión del dueño de flotilla (contrato de flotilla 2.0.0, fase 4)
+
+Solicitud: «arranca la fase 4» del contrato `FLEET-UNIFIED-DRIVER-CONTRACT.md` del backend (baja, zonas heredadas en solo lectura, analítico; retirar «tomar y asignar» del dueño). Rama `feat/fleet-owner-web` desde `QA` (`917c5f8`), sin commit. Versión sin cambios (1.13.0).
+
+Cambios:
+- **Analítico del dueño**, pantalla nueva `/provider/analytics` («Analítico» en el menú del dueño): periodo, totales de la flotilla, tabla por conductor con «Ver viajes» y tabla por unidad. Consume `GET /provider/analytics/summary`, `/drivers`, `/drivers/:driverId/deliveries` y `/vehicles` (backend 1.19.0). Solo PROVIDER_ADMIN; un SUPER_ADMIN ve un aviso y no se llama a la API.
+- **Baja y reactivación de unidad** en la ficha del vehículo, solo para el dueño: «Dar de baja la unidad» (unidad activa) y «Reactivar la unidad» (unidad inactiva), con confirmación que explica el fin del emparejamiento. Usa `POST /provider/vehicles/:vehicleId/deactivate` y `/activate`. El selector «Cambiar estado» se conserva.
+- **Menú del dueño**: vuelven «Repartidores», «Vehículos», «Salidas de flotilla» y «Envíos de mi flotilla». Estaban ocultos para todos los roles desde la decisión de operar solo independientes (entrada de octubre, «Flotilla/salida/invitaciones se ocultan de navegación»). Para SUPER_ADMIN el menú no cambia; «Asistencia y conciliación» sigue oculta.
+- **Baja de conductor**: ya existía (`/fleet-exits`, «Consultar afiliación y salida de flotilla» en la ficha del repartidor). Solo cambian los textos de `FEATURE_DISABLED` y `FLEET_EXIT_DISABLED`: el backend ahora la permite únicamente con la flotilla en toma directa.
+
+Sin cambios porque ya se cumplían: las zonas del dueño son de solo lectura (`MyCoverage` en «Mi proveedor»); «tomar y asignar» ya se deshabilita cuando la flotilla está en `DRIVER_TAKE` o `PAUSED` (`fleet/permissions.ts`) y «Servicios» muestra entonces solo el historial.
+
+No hecho:
+- No hay pantalla para que SUPER_ADMIN cambie el modo de operación de una flotilla (`PUT /admin/providers/:id/fleet-operation-mode`); hoy solo se puede por API.
+- No se ocultan por defecto las unidades inactivas en la lista de vehículos.
+
+Verificaciones NUEVAS: lint, `typecheck:test`, build y Prettier de los archivos tocados PASS; suite completa 2016/2016 en 102 archivos (9 pruebas nuevas: 5 del analítico y 4 de baja de unidad; ajustada la prueba de navegación del dueño). No se revisó en navegador a 1440/820/390 ni contra un backend real.
+
+Pendientes: commit, push y PR cuando el propietario lo pida; revisión visual; recorrido conjunto (fase 5).
+
 ## Estado actual — 2026-11-30: «Comprar» sin regreso — reintento y cierre «No entregado» en administración
 
 Solicitud: la web de administración debía poder operar la decisión 13 del propietario (backend PR #64, `PURCHASE_NO_RETURN_ENABLED`, apagado). Rama `feat/admin-comprar-no-return` desde `main` (`8b5021e`).
