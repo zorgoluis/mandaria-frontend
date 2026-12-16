@@ -75,6 +75,7 @@ export interface DeliveryRequestFilters {
   page?: number
   pageSize?: number
   publicId?: string
+  origin?: string
   integrationClientId?: string
   externalReference?: string
   status?: string

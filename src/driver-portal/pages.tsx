@@ -317,7 +317,10 @@ export function AvailableServicesPage() {
 }
 function AvailableServices({ me }: { me: DriverSelf }) {
   const [page, setPage] = useState(1)
-  const busy = me.activeDeliveryAssignment !== null
+  const busy =
+    me.activeDeliveryAssignment !== null &&
+    (!me.independent?.canTakeServices ||
+      me.activeDeliveryAssignments?.length !== 1)
   const query = useQuery({
     queryKey: driverKeys.available(page),
     queryFn: ({ signal }) => driverPortal.available(page, PAGE_SIZE, signal),
@@ -334,8 +337,12 @@ function AvailableServices({ me }: { me: DriverSelf }) {
       {busy ? (
         <div className="panel">
           <Empty
-            title="Ya tienes un servicio en curso"
-            description="Termina o libera tu servicio actual antes de tomar otro."
+            title={
+              me.activeDeliveryAssignments?.length === 2
+                ? 'Tienes dos servicios en curso'
+                : 'Ya tienes un servicio en curso'
+            }
+            description="Termina o libera un servicio para recibir nuevas solicitudes."
             action={
               <Link className="button" to="/driver/my-service">
                 Ver mi servicio
@@ -475,7 +482,11 @@ function ServiceContent({
     dispatch.trackingMode === 'DETAILED'
       ? dispatch.access === 'OWNER'
       : dispatch.takenByMe
-  const busyElsewhere = !mine && me.activeDeliveryAssignment !== null
+  const busyElsewhere =
+    !mine &&
+    me.activeDeliveryAssignment !== null &&
+    (!me.independent?.canTakeServices ||
+      me.activeDeliveryAssignments?.length !== 1)
   const gone = !mine && dispatch.status !== 'OPEN'
   return (
     <>
@@ -625,7 +636,11 @@ function ServiceContent({
         />
       )}
       {taking && (
-        <TakeDialog dispatch={dispatch} onClose={() => setTaking(false)} />
+        <TakeDialog
+          boundVehicle={me.activeDeliveryAssignment?.vehicleId}
+          dispatch={dispatch}
+          onClose={() => setTaking(false)}
+        />
       )}
     </>
   )
@@ -659,16 +674,18 @@ function CreditCheck({ cost }: { cost: number | null }) {
 }
 
 function TakeDialog({
+  boundVehicle,
   dispatch,
   onClose,
 }: {
+  boundVehicle?: string
   dispatch: DriverDispatch
   onClose: () => void
 }) {
   const navigate = useNavigate()
   const notify = useFeedback()
   const { user } = useAuth()
-  const [vehicleId, setVehicleId] = useState('')
+  const [vehicleId, setVehicleId] = useState(boundVehicle ?? '')
   const [gone, setGone] = useState(false)
   const [waiting, setWaiting] = useState<string | null>(null)
   const vehicles = useQuery({
@@ -676,7 +693,9 @@ function TakeDialog({
     queryFn: ({ signal }) => driverPortal.vehicles(signal),
     staleTime: 0,
   })
-  const usable = (vehicles.data ?? []).filter((v) => v.status === 'ACTIVE')
+  const usable = (vehicles.data ?? []).filter(
+    (v) => v.status === 'ACTIVE' && (!boundVehicle || v.id === boundVehicle),
+  )
   return (
     <Modal title="Tomar servicio" onClose={onClose}>
       {waiting ? (
@@ -838,7 +857,45 @@ export function MyServicePage() {
   return <DriverPortal>{(me) => <MyService me={me} />}</DriverPortal>
 }
 function MyService({ me }: { me: DriverSelf }) {
-  const active = me.activeDeliveryAssignment
+  const [selected, setSelected] = useState<string>()
+  const rows = me.activeDeliveryAssignments ?? []
+  const active =
+    rows.find((row) => row.id === selected) ??
+    rows[0] ??
+    me.activeDeliveryAssignment
+  return (
+    <>
+      {rows.length === 2 && (
+        <section className="panel">
+          <h2>Envíos activos (2/2)</h2>
+          <p>
+            Si ya vas hacia el domicilio, termina primero la entrega en curso.
+          </p>
+          <div className="panel-toolbar">
+            {rows.map((row, index) => (
+              <button
+                key={row.id}
+                className="button"
+                type="button"
+                aria-pressed={row.id === active?.id}
+                disabled={row.id === active?.id}
+                onClick={() => setSelected(row.id)}
+              >
+                {row.reference ?? 'Envío ' + (index + 1)}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+      <SelectedService key={active?.id ?? 'empty'} active={active} />
+    </>
+  )
+}
+function SelectedService({
+  active,
+}: {
+  active: DriverSelf['activeDeliveryAssignment']
+}) {
   const busy = useExecutionBusy(active?.dispatchId ?? '')
   const query = useQuery({
     queryKey: driverKeys.dispatch(active?.dispatchId ?? 'none'),

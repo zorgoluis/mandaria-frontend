@@ -522,3 +522,27 @@ describe('security', () => {
     ).toBeInTheDocument()
   })
 })
+
+it('filters delivery-quotes by origin and resets paging without mixing sources', async () => {
+  mount('/delivery-quotes?page=3', 'SUPER_ADMIN')
+  const user = userEvent.setup()
+  const select = await screen.findByLabelText('Filtrar por origen')
+  await user.selectOptions(select, 'Mandaria')
+  await waitFor(() =>
+    expect(vi.mocked(deliveryQuotes.list).mock.calls.at(-1)?.[0]).toMatchObject(
+      { page: 1, origin: 'MANDARIA', integrationClientId: undefined },
+    ),
+  )
+  await user.selectOptions(select, 'Coita Eats')
+  await waitFor(() =>
+    expect(vi.mocked(deliveryQuotes.list).mock.calls.at(-1)?.[0]).toMatchObject(
+      { page: 1, origin: 'COITA_EATS', integrationClientId: undefined },
+    ),
+  )
+  await user.selectOptions(select, 'Todos los orígenes')
+  await waitFor(() =>
+    expect(vi.mocked(deliveryQuotes.list).mock.calls.at(-1)?.[0]).toMatchObject(
+      { page: 1, origin: undefined, integrationClientId: undefined },
+    ),
+  )
+})

@@ -1,3 +1,7 @@
+## 2026-12-16 — Mandaria Web 1.14.0
+
+Solicitud de incrementar versión y publicar en la rama QA con los cambios pendientes. El filtro Origen permite consultar Mandaria, Coita Eats y otras integraciones en solicitudes, cotizaciones y despachos. El portal de conductor permite alternar dos servicios y conserva la unidad para el segundo. Requiere Backend 1.20.0. Portal de desarrolladores sincronizado con OpenAPI B2B 1.20.0, incluidos los tiempos de preparación de 5 y 10 minutos. Lint y compilación correctos, 1893 pruebas aprobadas en 100 archivos. Manifiesto verificado con sync-public-b2b.mjs --check. La comprobación de Chrome con respuestas simuladas se realizó en la tarea anterior. Pendiente validación del catálogo en la instancia objetivo. Sin despliegue.
+
 ## Estado actual — 2026-12-04: portal de desarrolladores sincronizado con el contrato B2B 1.19.0
 
 Solicitud del propietario: actualizar las copias del contrato B2B fuera del backend (pendiente del PR 82 de `mandaria-backend`, que publica `pickup-ready` y `courier-availability`). Rama `chore/sync-public-b2b-portal` desde `QA` b8655dd: commit 843bea8, subido; PR 58 hacia `QA` (https://github.com/zorgoluis/mandaria-frontend/pull/58), fusionado en `QA` (7dfb143) después de los PR 82 y 83 del backend.

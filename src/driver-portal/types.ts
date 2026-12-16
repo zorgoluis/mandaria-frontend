@@ -33,7 +33,7 @@ export interface DriverSelfIndependent {
   approvedAt: string | null
   suspendedAt: string | null
   reason: string | null
-  /** True only when APPROVED and with no ACTIVE delivery assignment, fleet or independent. */
+  /** Server hint. Each offer is revalidated before assignment. */
   canTakeServices: boolean
 }
 export interface DriverSelf {
@@ -55,12 +55,17 @@ export interface DriverSelf {
    * The ACTIVE delivery assignment in either model. V1.13-D adds collection instructions;
    * timestamps still come from the dispatch assignment.
    */
+  activeDeliveryAssignments?: Array<
+    NonNullable<DriverSelf['activeDeliveryAssignment']>
+  >
   activeDeliveryAssignment:
     | (ExecutionFields & {
         shippingPayment?: import('../shipping/Payment').ShippingPayment | null
         collectionInstructions?: CollectionInstructions
         id: string
         mode: 'FLEET' | 'INDEPENDENT'
+        reference?: string
+        vehicleId?: string
         dispatchId: string
       })
     | null

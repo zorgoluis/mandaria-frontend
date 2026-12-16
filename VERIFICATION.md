@@ -1,3 +1,7 @@
+## 2026-12-16 — Mandaria Web 1.14.0
+
+Lint y compilación correctos, 1893 pruebas aprobadas en 100 archivos. Manifiesto verificado con sync-public-b2b.mjs --check. La comprobación de Chrome con respuestas simuladas se realizó en la tarea anterior. Pendiente validación del catálogo en la instancia objetivo. Sin despliegue.
+
 ## 2026-12-04 — Portal de desarrolladores con el contrato B2B 1.19.0 (comprobaciones nuevas)
 
 Rama `chore/sync-public-b2b-portal` sin confirmar, copiada desde el árbol de `feat/b2b-pickup-ready-public` del backend (PR 82).

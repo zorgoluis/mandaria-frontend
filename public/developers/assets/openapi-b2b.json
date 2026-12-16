@@ -2,7 +2,7 @@
   "openapi": "3.0.0",
   "info": {
     "title": "Mandaria — API B2B",
-    "version": "1.19.0",
+    "version": "1.20.0",
     "description": "API server-to-server. Guías: B2B-PUBLIC-GUIDE.md y B2B-WEBHOOKS.md. Las credenciales se provisionan por administración. Aceptación, entrega física y cobro son hechos distintos."
   },
   "servers": [
@@ -11215,6 +11215,8 @@
           "preparationMinutes": {
             "type": "integer",
             "enum": [
+              5,
+              10,
               15,
               20,
               30,
@@ -11673,13 +11675,15 @@
           "preparationMinutes": {
             "type": "number",
             "enum": [
+              5,
+              10,
               15,
               20,
               30,
               45,
               60
             ],
-            "description": "Opcional. Minutos de preparación que declara el comercio: 15, 20, 30, 45 o 60. Mandaria no los estima ni los corrige: cuando el primer repartidor toma el servicio fija pickupReadyAt = instante de la toma + minutos, y no lo recalcula si el servicio se suelta. Sin el campo no hay hora de listo. Prevalece sobre el valor declarado en merchantConfirmation. Sólo cuenta en la aceptación que publica el servicio; un replay o una MQ ya aceptada no lo cambia."
+            "description": "Opcional. Minutos de preparación que declara el comercio: 5, 10, 15, 20, 30, 45 o 60. Mandaria no los estima ni los corrige: cuando el primer repartidor toma el servicio fija pickupReadyAt = instante de la toma + minutos, y no lo recalcula si el servicio se suelta. Sin el campo no hay hora de listo. Prevalece sobre el valor declarado en merchantConfirmation. Sólo cuenta en la aceptación que publica el servicio; un replay o una MQ ya aceptada no lo cambia."
           },
           "initialCustomerAuthorization": {
             "description": "Alternativa exclusiva v3 para la evidencia inicial persistida por esta conversión. No admite customerAuthorization simultánea ni MQ ajenas a ese linaje.",
@@ -12348,13 +12352,15 @@
           "preparationMinutes": {
             "type": "number",
             "enum": [
+              5,
+              10,
               15,
               20,
               30,
               45,
               60
             ],
-            "description": "Opcional. Minutos de preparación que declara el comercio: 15, 20, 30, 45 o 60. Mandaria no los estima ni los corrige: cuando el primer repartidor toma el servicio fija pickupReadyAt = instante de la toma + minutos, y no lo recalcula si el servicio se suelta. Sin el campo no hay hora de listo. Se conserva al convertir y se congela al aceptar la MQ, salvo que la aceptación envíe su propio valor."
+            "description": "Opcional. Minutos de preparación que declara el comercio: 5, 10, 15, 20, 30, 45 o 60. Mandaria no los estima ni los corrige: cuando el primer repartidor toma el servicio fija pickupReadyAt = instante de la toma + minutos, y no lo recalcula si el servicio se suelta. Sin el campo no hay hora de listo. Se conserva al convertir y se congela al aceptar la MQ, salvo que la aceptación envíe su propio valor."
           }
         },
         "required": [
