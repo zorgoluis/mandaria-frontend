@@ -274,7 +274,7 @@ describe('SUPER_ADMIN navigation and list', () => {
     await actor.type(screen.getByLabelText('Solicitadas hasta'), '2026-09-15')
     await actor.click(screen.getByRole('button', { name: 'Aplicar filtros' }))
     await actor.selectOptions(
-      screen.getByLabelText('Filtrar por integración'),
+      screen.getByLabelText('Filtrar por origen'),
       client.id,
     )
     await actor.selectOptions(
@@ -707,4 +707,40 @@ it('links request search to the existing filtered admin dispatch view', async ()
   expect(
     await screen.findByRole('link', { name: 'Consultar búsqueda y servicio' }),
   ).toHaveAttribute('href', '/dispatches?request=MDR-000123')
+})
+
+it('filters delivery-requests by origin and resets paging without mixing sources', async () => {
+  mount('/delivery-requests?page=3', 'SUPER_ADMIN')
+  const user = userEvent.setup()
+  const select = await screen.findByLabelText('Filtrar por origen')
+  await user.selectOptions(select, 'Mandaria')
+  await waitFor(() =>
+    expect(
+      vi.mocked(deliveryRequests.list).mock.calls.at(-1)?.[0],
+    ).toMatchObject({
+      page: 1,
+      origin: 'MANDARIA',
+      integrationClientId: undefined,
+    }),
+  )
+  await user.selectOptions(select, 'Coita Eats')
+  await waitFor(() =>
+    expect(
+      vi.mocked(deliveryRequests.list).mock.calls.at(-1)?.[0],
+    ).toMatchObject({
+      page: 1,
+      origin: undefined,
+      integrationClientId: client.id,
+    }),
+  )
+  await user.selectOptions(select, 'Todos los orígenes')
+  await waitFor(() =>
+    expect(
+      vi.mocked(deliveryRequests.list).mock.calls.at(-1)?.[0],
+    ).toMatchObject({
+      page: 1,
+      origin: undefined,
+      integrationClientId: undefined,
+    }),
+  )
 })

@@ -17,7 +17,7 @@ import {
   Table,
 } from '../components/ui'
 import { useFeedback } from '../components/feedback-context'
-import { integrations } from '../integrations/service'
+import { OriginFilter } from '../components/OriginFilter'
 import { queryClient } from '../services/query'
 import { ApiError } from '../services/errors'
 import { date, labels } from '../utils/format'
@@ -49,6 +49,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const fields = [
   'publicId',
   'integrationClientId',
+  'origin',
   'externalReference',
   'status',
   'from',
@@ -66,6 +67,12 @@ function readDraft(params: URLSearchParams): Draft {
 function problem(draft: Draft) {
   if (draft.publicId && !PUBLIC_ID.test(draft.publicId))
     return 'El identificador debe tener el formato MDR-000123.'
+  if (
+    draft.origin &&
+    (draft.integrationClientId ||
+      !['COITA_EATS', 'MANDARIA'].includes(draft.origin))
+  )
+    return 'El origen seleccionado no es válido.'
   if (draft.integrationClientId && !UUID.test(draft.integrationClientId))
     return 'La integración seleccionada no es válida.'
   if (draft.externalReference.length > 100)
@@ -98,6 +105,7 @@ export function DeliveryRequestsPage() {
     page,
     pageSize: PAGE_SIZE,
     publicId: current.publicId || undefined,
+    origin: current.origin || undefined,
     integrationClientId: current.integrationClientId || undefined,
     externalReference: current.externalReference || undefined,
     status: current.status || undefined,
@@ -240,10 +248,6 @@ function DeliveryFilters({
   current: Draft
   onApply: (draft: Draft) => void
 }) {
-  const clients = useQuery({
-    queryKey: ['integrations'],
-    queryFn: ({ signal }) => integrations.list(signal),
-  })
   const signature = signatureOf(current)
   const [draft, setDraft] = useState(current)
   const [seen, setSeen] = useState(signature)
@@ -273,7 +277,6 @@ function DeliveryFilters({
     event.preventDefault()
     commit(normalize(draft))
   }
-  const known = clients.data?.some((c) => c.id === draft.integrationClientId)
   return (
     <form
       className="filters delivery-filters"
@@ -299,28 +302,11 @@ function DeliveryFilters({
           onChange={(e) => set('externalReference', e.target.value)}
         />
       </label>
-      <select
-        aria-label="Filtrar por integración"
-        value={draft.integrationClientId}
-        disabled={clients.isPending}
-        onChange={(e) => selectAndApply('integrationClientId', e.target.value)}
-      >
-        <option value="">
-          {clients.isPending
-            ? 'Cargando integraciones…'
-            : 'Todas las integraciones'}
-        </option>
-        {draft.integrationClientId && !known && (
-          <option value={draft.integrationClientId}>
-            Integración seleccionada
-          </option>
-        )}
-        {clients.data?.map((client) => (
-          <option key={client.id} value={client.id}>
-            {client.name}
-          </option>
-        ))}
-      </select>
+      <OriginFilter
+        origin={draft.origin}
+        integrationClientId={draft.integrationClientId}
+        onChange={(next) => commit(normalize({ ...draft, ...next }))}
+      />
       <select
         aria-label="Filtrar por estado"
         value={draft.status}
@@ -367,11 +353,6 @@ function DeliveryFilters({
           Limpiar
         </button>
       </div>
-      {clients.isError && (
-        <small className="muted">
-          No fue posible cargar las integraciones para el filtro.
-        </small>
-      )}
     </form>
   )
 }

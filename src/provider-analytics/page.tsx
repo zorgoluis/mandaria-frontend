@@ -378,7 +378,7 @@ function Deliveries({
           />
           <Pagination
             page={page}
-            totalPages={pages(query.data.total)}
+            totalPages={Math.ceil(query.data.total / query.data.pageSize)}
             total={query.data.total}
             onPage={setPage}
           />

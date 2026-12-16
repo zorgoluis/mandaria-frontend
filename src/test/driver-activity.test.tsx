@@ -281,3 +281,36 @@ it.each([
     else expect(screen.queryByRole('heading', { name: 'Analítico' })).toBeNull()
   },
 )
+
+it('shows five trips then the remaining trip and allows going back', async () => {
+  const fetcher = serve((url) => {
+    if (url.includes('/analytics')) return { body: analytics }
+    const params = new URL(url, 'http://localhost').searchParams
+    const current = Number(params.get('page'))
+    const size = Number(params.get('pageSize'))
+    const rows = Array.from({ length: 6 }, (_, i) => ({
+      ...delivery,
+      assignmentId: String(i),
+      deliveryRequestPublicId: 'MDR-00000' + (i + 1),
+    }))
+    return {
+      body: {
+        items: rows.slice((current - 1) * size, current * size),
+        page: current,
+        pageSize: size,
+        total: 6,
+        totalPages: Math.ceil(6 / size),
+      },
+    }
+  })
+  mount()
+  expect(await screen.findByText('MDR-000005')).toBeVisible()
+  expect(screen.queryByText('MDR-000006')).toBeNull()
+  expect(screen.getAllByRole('link', { name: /MDR-/ })).toHaveLength(5)
+  fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+  expect(await screen.findByText('MDR-000006')).toBeVisible()
+  expect(urls(fetcher, '/deliveries').at(-1)).toContain('pageSize=5')
+  expect(screen.getByRole('button', { name: 'Siguiente' })).toBeDisabled()
+  fireEvent.click(screen.getByRole('button', { name: 'Anterior' }))
+  expect(await screen.findByText('MDR-000001')).toBeVisible()
+})

@@ -1,3 +1,6 @@
+vi.mock('../integrations/service', () => ({
+  integrations: { list: vi.fn(async () => []) },
+}))
 import { fleet } from '../fleet/service'
 import { fleetContext } from './fleet-fixture'
 vi.mock('../fleet/service', () => ({ fleet: { context: vi.fn() } }))
@@ -370,4 +373,41 @@ describe('SUPER_ADMIN audit', () => {
     )
     expect(screen.queryByRole('button', { name: /TOMAR|LIBERAR/ })).toBeNull()
   })
+})
+
+it('filters dispatches by origin and resets paging without mixing sources', async () => {
+  vi.mocked(adminDispatches.list).mockResolvedValue(page([]))
+  mount('/dispatches?page=3', 'SUPER_ADMIN')
+  const user = userEvent.setup()
+  const select = await screen.findByLabelText('Filtrar por origen')
+  await user.selectOptions(select, 'Mandaria')
+  await waitFor(() =>
+    expect(
+      vi.mocked(adminDispatches.list).mock.calls.at(-1)?.[0],
+    ).toMatchObject({
+      page: 1,
+      origin: 'MANDARIA',
+      integrationClientId: undefined,
+    }),
+  )
+  await user.selectOptions(select, 'Coita Eats')
+  await waitFor(() =>
+    expect(
+      vi.mocked(adminDispatches.list).mock.calls.at(-1)?.[0],
+    ).toMatchObject({
+      page: 1,
+      origin: 'COITA_EATS',
+      integrationClientId: undefined,
+    }),
+  )
+  await user.selectOptions(select, 'Todos los orígenes')
+  await waitFor(() =>
+    expect(
+      vi.mocked(adminDispatches.list).mock.calls.at(-1)?.[0],
+    ).toMatchObject({
+      page: 1,
+      origin: undefined,
+      integrationClientId: undefined,
+    }),
+  )
 })

@@ -139,6 +139,8 @@ export interface DispatchCreditSnapshot {
   createdAt: string
 }
 export interface AdminDispatchFilters {
+  origin?: string
+  integrationClientId?: string
   page?: number
   pageSize?: number
   status?: string

@@ -1,3 +1,4 @@
+import { OriginFilter } from '../components/OriginFilter'
 import { SearchStatus } from './SearchStatus'
 import { dispatchPollInterval } from './search'
 import { useState } from 'react'
@@ -55,10 +56,19 @@ export function AdminDispatchesPage() {
     ? statusParam
     : undefined
   const requestParam = (params.get('request') ?? '').toUpperCase()
-  const invalid = requestParam && !PUBLIC_ID.test(requestParam)
+  const origin = params.get('origin') ?? ''
+  const integrationClientId = params.get('integrationClientId') ?? ''
+  const badOrigin = !!(
+    (origin &&
+      (!['COITA_EATS', 'MANDARIA'].includes(origin) || integrationClientId)) ||
+    (integrationClientId && !UUID.test(integrationClientId))
+  )
+  const invalid = badOrigin || (requestParam && !PUBLIC_ID.test(requestParam))
   const filters = {
     page,
     pageSize: PAGE_SIZE,
+    origin: origin || undefined,
+    integrationClientId: integrationClientId || undefined,
     status,
     deliveryRequestPublicId: requestParam || undefined,
   }
@@ -70,11 +80,17 @@ export function AdminDispatchesPage() {
   })
   const [draft, setDraft] = useState(requestParam)
   const apply = (next: {
+    origin?: string
+    integrationClientId?: string
     status?: string
     request?: string
     page?: number
   }) => {
     const search = new URLSearchParams()
+    const o = next.origin ?? origin
+    const i = next.integrationClientId ?? integrationClientId
+    if (o) search.set('origin', o)
+    if (i) search.set('integrationClientId', i)
     const s = next.status ?? status
     const r = next.request ?? requestParam
     if (s) search.set('status', s)
@@ -115,6 +131,11 @@ export function AdminDispatchesPage() {
               Buscar
             </button>
           </form>
+          <OriginFilter
+            origin={origin}
+            integrationClientId={integrationClientId}
+            onChange={apply}
+          />
           <select
             aria-label="Filtrar despachos por estado"
             value={status ?? ''}
@@ -131,7 +152,9 @@ export function AdminDispatchesPage() {
         {invalid ? (
           <div className="panel-body">
             <p className="inline-error" role="alert">
-              El identificador de solicitud debe tener el formato MDR-000123.
+              {badOrigin
+                ? 'El origen seleccionado no es válido.'
+                : 'El identificador de solicitud debe tener el formato MDR-000123.'}
             </p>
           </div>
         ) : query.isPending ? (

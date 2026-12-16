@@ -1,3 +1,11 @@
+## 2026-12-16 — Mandaria Web 1.14.1
+
+El historial del conductor y Ver viajes de flotilla muestran hasta cinco envíos por página. Los listados de conductores y unidades conservan su tamaño. Sin migraciones ni cambios de API.
+
+## 2026-12-16 — Mandaria Web 1.14.0
+
+El filtro Origen permite consultar Mandaria, Coita Eats y otras integraciones en solicitudes, cotizaciones y despachos. El portal de conductor permite alternar dos servicios y conserva la unidad para el segundo. Requiere Backend 1.20.0. Portal de desarrolladores sincronizado con OpenAPI B2B 1.20.0, incluidos los tiempos de preparación de 5 y 10 minutos.
+
 ## 2026-12-03 — Retiro del despacho del dueño
 
 Rama `feat/retire-owner-dispatch`, sin fusionar ni desplegar; acompaña al backend del mismo nombre (contrato de flotilla 2.0.0). El dueño (PROVIDER_ADMIN) ya no toma, asigna, reasigna, libera ni entrega servicios: se quitaron «Servicios» (`/services`, ahora 404 de la web), el panel de asignación, el interruptor de gasto por conductor y la recuperación de avances del dueño. Conserva «Envíos de mi flotilla», Repartidores, Vehículos, Salidas, Créditos y Analítico. El modo de la flotilla solo puede ser «Los conductores toman por su cuenta» (`DRIVER_TAKE`) o «En pausa» (`PAUSED`); SUPER_ADMIN lo cambia en la ficha del proveedor. Un marcador de avance pendiente del dueño guardado por una versión anterior (`mandaria.provider-advance-pending.v1:*`) se ignora.

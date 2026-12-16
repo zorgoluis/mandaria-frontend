@@ -702,6 +702,36 @@ describe('my service', () => {
     )
     vi.mocked(driverPortal.get).mockResolvedValue(taken)
   })
+  it('selects each dispatch independently when both slots are taken', async () => {
+    const first = {
+      id: 'assignment-1',
+      mode: 'INDEPENDENT' as const,
+      dispatchId: DISPATCH,
+      reference: 'MDR-A',
+    }
+    const second = {
+      ...first,
+      id: 'assignment-2',
+      dispatchId: '00000000-0000-4000-8000-000000000002',
+      reference: 'MDR-B',
+    }
+    vi.mocked(driverPortal.me).mockResolvedValue(
+      me({
+        activeDeliveryAssignment: first,
+        activeDeliveryAssignments: [first, second],
+      }),
+    )
+    mount('/driver/my-service')
+    await userEvent.click(await screen.findByRole('button', { name: 'MDR-B' }))
+    await waitFor(() =>
+      expect(driverPortal.get).toHaveBeenCalledWith(
+        second.dispatchId,
+        expect.anything(),
+      ),
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'MDR-A' }))
+    expect(screen.getByRole('button', { name: 'MDR-A' })).toBeDisabled()
+  })
   it('shows origin, destination, vehicle, fee and payment context', async () => {
     mount('/driver/my-service')
     const panel = await section('Servicio actual')

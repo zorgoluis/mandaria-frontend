@@ -8,6 +8,8 @@ import type {
   DriverDelivery,
 } from './types'
 
+export const DRIVER_DELIVERIES_PAGE_SIZE = 5
+
 /** `null` is the signed-in driver; an id is the SUPER_ADMIN view of that Driver. */
 export type ActivitySubject = string | null
 const base = (driverId: ActivitySubject) =>
@@ -23,7 +25,7 @@ export const driverActivity = {
   ) =>
     api<Page<DriverDelivery>>(
       `${base(driverId)}/deliveries?` +
-        queryString({ pageSize: 20, ...filters }),
+        queryString({ pageSize: DRIVER_DELIVERIES_PAGE_SIZE, ...filters }),
       'GET',
       undefined,
       signal,

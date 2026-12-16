@@ -1,3 +1,4 @@
+import { DRIVER_DELIVERIES_PAGE_SIZE } from '../driver-activity/service'
 import { api } from '../services/api'
 import { queryString } from '../services/query'
 
@@ -81,13 +82,14 @@ const read = <T>(
   range: AnalyticsRange,
   page?: number,
   signal?: AbortSignal,
+  pageSize = PAGE_SIZE,
 ) =>
   api<T>(
     `/provider/analytics/${route}?${queryString({
       providerId,
       from: range.from,
       to: range.to,
-      ...(page ? { page, pageSize: PAGE_SIZE } : {}),
+      ...(page ? { page, pageSize } : {}),
     })}`,
     'GET',
     undefined,
@@ -122,5 +124,6 @@ export const analytics = {
       range,
       page,
       signal,
+      DRIVER_DELIVERIES_PAGE_SIZE,
     ),
 }

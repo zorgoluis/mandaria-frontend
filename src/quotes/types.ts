@@ -62,6 +62,7 @@ export interface QuoteFilters {
   pageSize?: number
   publicId?: string
   deliveryRequestPublicId?: string
+  origin?: string
   integrationClientId?: string
   serviceZoneId?: string
   status?: string

@@ -13,7 +13,7 @@ import {
   Pagination,
   Table,
 } from '../components/ui'
-import { integrations } from '../integrations/service'
+import { OriginFilter } from '../components/OriginFilter'
 import { serviceZones } from '../pricing/service'
 import { zoneKeys } from '../pricing/queries'
 import { km, money, serviceTypeLabels } from '../pricing/format'
@@ -42,6 +42,7 @@ const fields = [
   'publicId',
   'requestPublicId',
   'integrationClientId',
+  'origin',
   'serviceZoneId',
   'status',
   'from',
@@ -57,6 +58,12 @@ function problem(draft: Draft) {
     return 'El identificador de cotización debe tener el formato MQ-000092.'
   if (draft.requestPublicId && !PUBLIC_ID.test(draft.requestPublicId))
     return 'El identificador de solicitud debe tener el formato MDR-000123.'
+  if (
+    draft.origin &&
+    (draft.integrationClientId ||
+      !['COITA_EATS', 'MANDARIA'].includes(draft.origin))
+  )
+    return 'El origen seleccionado no es válido.'
   if (draft.integrationClientId && !UUID.test(draft.integrationClientId))
     return 'La integración seleccionada no es válida.'
   if (draft.serviceZoneId && !UUID.test(draft.serviceZoneId))
@@ -90,6 +97,7 @@ export function QuotesPage() {
     pageSize: PAGE_SIZE,
     publicId: current.publicId || undefined,
     deliveryRequestPublicId: current.requestPublicId || undefined,
+    origin: current.origin || undefined,
     integrationClientId: current.integrationClientId || undefined,
     serviceZoneId: current.serviceZoneId || undefined,
     status: current.status || undefined,
@@ -258,10 +266,6 @@ function QuoteFilters({
     setSeen(signature)
     if (signature !== applied) setDraft(current)
   }
-  const clients = useQuery({
-    queryKey: ['integrations'],
-    queryFn: ({ signal }) => integrations.list(signal),
-  })
   const zonesFilters = { page: 1, pageSize: 100 }
   const zones = useQuery({
     queryKey: zoneKeys.list(zonesFilters),
@@ -310,25 +314,11 @@ function QuoteFilters({
           onChange={(event) => set('requestPublicId', event.target.value)}
         />
       </label>
-      <select
-        aria-label="Filtrar por integración"
-        value={draft.integrationClientId}
-        disabled={clients.isPending}
-        onChange={(event) =>
-          selectAndApply('integrationClientId', event.target.value)
-        }
-      >
-        <option value="">
-          {clients.isPending
-            ? 'Cargando integraciones…'
-            : 'Todas las integraciones'}
-        </option>
-        {clients.data?.map((client) => (
-          <option key={client.id} value={client.id}>
-            {client.name}
-          </option>
-        ))}
-      </select>
+      <OriginFilter
+        origin={draft.origin}
+        integrationClientId={draft.integrationClientId}
+        onChange={(next) => commit(normalize({ ...draft, ...next }))}
+      />
       <select
         aria-label="Filtrar por zona"
         value={draft.serviceZoneId}
