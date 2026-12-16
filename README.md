@@ -1,3 +1,7 @@
+## 2026-12-16 — Mandaria Web 1.14.1
+
+El historial del conductor y Ver viajes de flotilla muestran hasta cinco envíos por página. Los listados de conductores y unidades conservan su tamaño. Sin migraciones ni cambios de API.
+
 ## 2026-12-16 — Mandaria Web 1.14.0
 
 El filtro Origen permite consultar Mandaria, Coita Eats y otras integraciones en solicitudes, cotizaciones y despachos. El portal de conductor permite alternar dos servicios y conserva la unidad para el segundo. Requiere Backend 1.20.0. Portal de desarrolladores sincronizado con OpenAPI B2B 1.20.0, incluidos los tiempos de preparación de 5 y 10 minutos.

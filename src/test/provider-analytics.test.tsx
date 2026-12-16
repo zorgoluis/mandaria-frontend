@@ -277,3 +277,56 @@ it('does not call the owner routes for an administrator', async () => {
   ).toBeInTheDocument()
   expect(analytics.summary).not.toHaveBeenCalled()
 })
+
+it('paginates a fleet driver’s six trips in groups of five', async () => {
+  const real = await vi.importActual<
+    typeof import('../provider-analytics/service')
+  >('../provider-analytics/service')
+  vi.mocked(analytics.deliveries).mockImplementation(real.analytics.deliveries)
+  const fetcher = vi
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async (input) => {
+      const params = new URL(String(input), 'http://localhost').searchParams
+      const current = Number(params.get('page'))
+      const size = Number(params.get('pageSize'))
+      const rows = Array.from({ length: 6 }, (_, i) => ({
+        assignmentId: String(i),
+        deliveryRequestPublicId: 'MDR-00000' + (i + 1),
+        takenAt: stamp,
+        result: 'DELIVERED',
+        zone: { name: 'Centro' },
+        vehicle: { identifier: 'MOTO-01' },
+        creditsConsumed: 1,
+        creditsRefunded: 0,
+      }))
+      return Response.json({
+        ...listing(rows.slice((current - 1) * size, current * size)),
+        total: 6,
+        pageSize: size,
+        page: current,
+        driverId: 'd1',
+      })
+    })
+  try {
+    mount()
+    const user = userEvent.setup()
+    const driverRow = (await screen.findByText('Carlos de prueba')).closest(
+      'tr',
+    )!
+    await user.click(
+      within(driverRow).getByRole('button', { name: 'Ver viajes' }),
+    )
+    expect(await screen.findByText('MDR-000005')).toBeVisible()
+    expect(screen.queryByText('MDR-000006')).toBeNull()
+    const panel = () =>
+      within(screen.getByText(/6 registros · Página/).parentElement!)
+    await user.click(panel().getByRole('button', { name: 'Siguiente' }))
+    expect(await screen.findByText('MDR-000006')).toBeVisible()
+    expect(screen.queryByText('MDR-000005')).toBeNull()
+    expect(panel().getByRole('button', { name: 'Siguiente' })).toBeDisabled()
+    await user.click(panel().getByRole('button', { name: 'Anterior' }))
+    expect(await screen.findByText('MDR-000001')).toBeVisible()
+  } finally {
+    fetcher.mockRestore()
+  }
+})
