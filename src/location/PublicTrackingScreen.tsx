@@ -107,6 +107,9 @@ export function PublicTrackingScreen({
                     ? 'El enlace no está disponible en este momento. Se volverá a consultar respetando el tiempo de espera del servicio.'
                     : 'Estamos consultando la información autorizada.'}
             </p>
+            {error && !denied && view ? (
+              <p>Última actualización · {date(view.observation.evaluatedAt)}</p>
+            ) : null}
           </section>
         </div>
       ) : (

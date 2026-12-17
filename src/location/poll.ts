@@ -66,7 +66,8 @@ export function useLocationPoll(
         }
         setError(e)
         failures++
-        blocked = e instanceof ApiError && [401, 403, 404].includes(e.status)
+        blocked =
+          e instanceof ApiError && [401, 403, 404, 410].includes(e.status)
         nextAt =
           Date.now() +
           pollDelay(failures, e instanceof ApiError ? e.retryAfterMs : 0)

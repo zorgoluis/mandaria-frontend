@@ -1,3 +1,19 @@
+## 1.15.0 — Solicitar repartidor · 2026-12-17
+
+Se incorporan la supervisión administrativa, la consulta de flotilla y el cierre del seguimiento al revocar el enlace. Rama `codex/restaurant-courier-call`, sin despliegue.
+
+Para 1.15.0 se ejecutaron lint, compilación y la suite completa. Pasaron las 1900 pruebas en 101 archivos. La compilación avisó sobre el tamaño de algunos paquetes.
+
+## 2026-12-17 — Revisión del contrato de eventos de restaurante
+
+Se alineó la actividad administrativa con las operaciones en minúsculas de Mandaria y se tradujeron avisos de demora y vencimiento. Se comprobó el aislamiento de la vista de proveedor. Tras el ajuste pasaron 34 pruebas de llamadas y seguimiento y ESLint de ambos archivos editados. El build y la suite global corresponden a la verificación anterior. Sin publicación.
+
+## 2026-12-17 — Supervisión de llamadas de restaurante
+
+Rama codex/restaurant-courier-call desde 8141505. Consulta paginada /courier-calls para SUPER_ADMIN y /fleet-courier-calls para PROVIDER_ADMIN. El panel separa llamadas de viajes y limita la información económica y de eventos a administración. El seguimiento público reutiliza /track, detiene consultas ante HTTP 410 y presenta última actualización durante fallas temporales. El contrato de ubicación no informa ETA. El catálogo ya incluye los permisos requeridos.
+
+Build y lint correctos. Primera suite con dos expectativas de navegación desactualizadas, corregidas. Repetición npm test -- --maxWorkers=5 con 1900/1900 aprobadas en 101 archivos. Prueba adicional focalizada de ubicación con 30/30 aprobadas. Capturas del panel aislado con datos sintéticos y Chrome en test-results/restaurant-{1440,820,390}.png sin desbordamiento horizontal. Sin interoperabilidad real ni despliegue.
+
 ## 2026-12-16 — Mandaria Web 1.14.1
 
 Solicitud de incrementar versión y publicar en la rama QA con los cambios pendientes. El historial del conductor y Ver viajes de flotilla muestran hasta cinco envíos por página. Los listados de conductores y unidades conservan su tamaño. Sin migraciones ni cambios de API. Lint y compilación correctos. 1895 pruebas aprobadas. Con seis envíos sintéticos en Chrome se verificaron Siguiente y Anterior en el perfil del conductor y el informe de flotilla a 1440, 820 y 390 px. Se corrigió el simulador local de datos de perfil para la comprobación. Sin despliegue ni pruebas sobre datos reales.
