@@ -1,3 +1,4 @@
+import { CourierCallsPage } from '../dispatch/CourierCalls'
 import { ReportsPage } from '../admin-reports/page'
 import { ProviderAnalyticsPage } from '../provider-analytics/page'
 import { IndependentRecovery } from '../driver-portal/recovery'
@@ -404,6 +405,7 @@ export function App() {
               path="delivery-quotes/:publicId"
               element={<QuoteDetail key={location.pathname} />}
             />
+            <Route path="courier-calls" element={<CourierCallsPage />} />
             <Route path="dispatches" element={<AdminDispatchesPage />} />
             <Route path="custody-incidents" element={<IncidentsPage />} />
             <Route
@@ -493,6 +495,10 @@ export function App() {
               element={<ProviderAnalyticsPage />}
             />
             {/* Fleet contract 2.0.0: the owner observes; its drivers take the services from the app. */}
+            <Route
+              path="fleet-courier-calls"
+              element={<CourierCallsPage fleet />}
+            />
             <Route path="fleet-services" element={<FleetServicesPage />} />
             <Route
               path="fleet-services/:id"

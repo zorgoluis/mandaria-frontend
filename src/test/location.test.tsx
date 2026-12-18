@@ -488,3 +488,23 @@ it('no location or link management for administrative roles', () => {
   )
   expect(screen.queryByText('Compartir seguimiento')).toBeNull()
 })
+it('RC14 shared endpoint 410 retires the link and stops polling', async () => {
+  vi.useFakeTimers()
+  window.history.replaceState(null, '', `/track#t=${token}`)
+  const read = vi
+    .spyOn(globalThis, 'fetch')
+    .mockResolvedValue(new Response('', { status: 410 }))
+  render(
+    <MemoryRouter>
+      <SharedTracking />
+    </MemoryRouter>,
+  )
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(120000)
+  })
+  expect(read).toHaveBeenCalledTimes(1)
+  expect(
+    screen.getByText('Este enlace ya no está disponible'),
+  ).toBeInTheDocument()
+  expect(screen.queryByText('17.02, -93.37')).toBeNull()
+})

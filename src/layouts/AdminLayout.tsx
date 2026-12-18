@@ -186,6 +186,11 @@ export function AdminLayout() {
               label: 'Envíos de mi flotilla',
               icon: Send,
             },
+            {
+              to: '/fleet-courier-calls',
+              label: 'Llamadas de restaurante',
+              icon: Send,
+            },
             { to: '/provider/credits', label: 'Créditos', icon: Coins },
             {
               to: '/provider/analytics',
@@ -232,6 +237,11 @@ export function AdminLayout() {
             to: '/service-zones',
             label: 'Zonas de servicio',
             icon: MapPinned,
+          },
+          {
+            to: '/courier-calls',
+            label: 'Llamadas de restaurante',
+            icon: Send,
           },
           {
             to: '/dispatches',
@@ -371,7 +381,7 @@ export function AdminLayout() {
             <strong>Una operación conectada.</strong>
             <p>La base de lo que viene.</p>
             <div className="version">
-              MANDARIA WEB <span>V1.14.1</span>
+              MANDARIA WEB <span>V1.15.0</span>
             </div>
           </div>
         </div>

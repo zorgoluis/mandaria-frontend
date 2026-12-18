@@ -1,3 +1,13 @@
+## 1.15.0 — Solicitar repartidor · 2026-12-17
+
+Se incorporan la supervisión administrativa, la consulta de flotilla y el cierre del seguimiento al revocar el enlace. Rama `codex/restaurant-courier-call`, sin despliegue.
+
+## 2026-12-17 — Supervisión de llamadas de restaurante
+
+Rama codex/restaurant-courier-call desde 8141505. Consulta paginada /courier-calls para SUPER_ADMIN y /fleet-courier-calls para PROVIDER_ADMIN. El panel separa llamadas de viajes y limita la información económica y de eventos a administración. El seguimiento público reutiliza /track, detiene consultas ante HTTP 410 y presenta última actualización durante fallas temporales. El contrato de ubicación no informa ETA. El catálogo ya incluye los permisos requeridos.
+
+Build y lint correctos. Primera suite con dos expectativas de navegación desactualizadas, corregidas. Repetición npm test -- --maxWorkers=5 con 1900/1900 aprobadas en 101 archivos. Prueba adicional focalizada de ubicación con 30/30 aprobadas. Capturas del panel aislado con datos sintéticos y Chrome en test-results/restaurant-{1440,820,390}.png sin desbordamiento horizontal. Sin interoperabilidad real ni despliegue.
+
 ## 2026-12-16 — Mandaria Web 1.14.1
 
 El historial del conductor y Ver viajes de flotilla muestran hasta cinco envíos por página. Los listados de conductores y unidades conservan su tamaño. Sin migraciones ni cambios de API.
